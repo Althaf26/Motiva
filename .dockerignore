@@ -7,6 +7,10 @@
 !next.config.*
 !src/
 !src/**
+!docs/handoff/Tokens.json
+!design/phase-6/frozen/Typography.json
+!brand/motiva-v2/wordmark-light.svg
+!brand/motiva-v2/wordmark-dark.svg
 !client/
 !client/**
 !public/

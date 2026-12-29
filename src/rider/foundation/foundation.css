@@ -1,0 +1,48 @@
+@font-face {
+  font-family: 'DM Sans';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../client/fonts/DMSans_400Regular.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../../client/fonts/DMSans_700Bold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 700;
+  font-display: swap;
+  font-feature-settings: 'tnum';
+  src: url('/rider/fonts/BarlowSemiCondensed-Bold.woff2') format('woff2');
+}
+
+[data-rider-theme] {
+  --font-ui: 'DM Sans', system-ui, sans-serif;
+  --font-display: 'Barlow Semi Condensed', var(--font-ui);
+  --wordmark-light: url('../../../brand/motiva-v2/wordmark-light.svg');
+  --wordmark-dark: url('../../../brand/motiva-v2/wordmark-dark.svg');
+  color: var(--text-primary);
+  background-color: var(--surface-canvas);
+  font-synthesis: none;
+  font: var(--text-16-regular-24);
+}
+
+html[data-rider-theme] body {
+  margin: 0;
+  background-color: var(--surface-canvas);
+}
+
+[data-rider-theme] *,
+[data-rider-theme] *::before,
+[data-rider-theme] *::after {
+  box-sizing: border-box;
+}
+
+[data-rider-theme] :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: var(--space-4);
+}

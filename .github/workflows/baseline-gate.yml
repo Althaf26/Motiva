@@ -1,9 +1,10 @@
-name: Gate baseline pra-7.3
+name: Gate Motiva
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.3 · Fondasi dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
-    branches: [ci/baseline-gate]
-    paths: ['.github/workflows/baseline-gate.yml', '.github/scripts/baseline-smoke.cjs']
+    branches: [ci/baseline-gate, phase-7.3/foundations]
+    paths-ignore: ['docs/development/**']
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ jobs:
         shell: bash
         working-directory: legacy
     env:
-      BASELINE_SHA: dbd8bff33e8a5245d20f6dfd5b652ec7f12f6c37
+      SOURCE_SHA: ${{ github.ref_name == 'phase-7.3/foundations' && github.sha || 'dbd8bff33e8a5245d20f6dfd5b652ec7f12f6c37' }}
       DB_PORT: '55432'
       NEXT_TELEMETRY_DISABLED: '1'
       NOTIFICATION_DELIVERY_ENABLED: 'false'
@@ -46,11 +47,11 @@ jobs:
           path: gate
           sparse-checkout: .github/scripts
 
-      - name: Checkout source legacy
+      - name: Checkout source under test
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-          ref: ${{ env.BASELINE_SHA }}
+          ref: ${{ env.SOURCE_SHA }}
           path: legacy
 
       - name: Set up Node 22
@@ -62,7 +63,7 @@ jobs:
         env:
           POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
         run: |
-          test "$(git rev-parse HEAD)" = "$BASELINE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test -z "$(git status --porcelain)"
           test ! -e .env
           test -z "${DATABASE_URL:-}${TEST_DATABASE_URL:-}${REDIS_URL:-}${OTP_WEBHOOK_URL:-}${OTP_WEBHOOK_SECRET:-}${NOTIFICATION_WEBHOOK_URL:-}${NOTIFICATION_WEBHOOK_SECRET:-}${GOOGLE_CLIENT_ID:-}${GOOGLE_VISION_API_KEY:-}${VAPID_PRIVATE_KEY:-}"
@@ -84,8 +85,8 @@ jobs:
           echo "::add-mask::$db_url"
           echo "TEST_DATABASE_URL=$db_url" >> "$GITHUB_ENV"
           {
-            echo "### Legacy baseline"
-            echo "- Application source: $BASELINE_SHA"
+            echo "### Motiva"
+            echo "- Application source: $SOURCE_SHA"
             echo "- Workflow revision: $GITHUB_SHA"
             echo "- Runner: $(uname -m), Node $(node -v), npm $(npm -v)"
             echo "- Database image: $(docker inspect --format '{{.Config.Image}} {{.Image}}' "$POSTGIS_CONTAINER")"
@@ -95,7 +96,7 @@ jobs:
         run: npm ci
       - name: Check API route contract
         run: npm run check:api
-      - name: Build legacy app
+      - name: Build application
         run: npm run build
       - name: Typecheck
         run: npm run typecheck
@@ -140,3 +141,6 @@ jobs:
             exit 1
           fi
           node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"
+          if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
+          fi

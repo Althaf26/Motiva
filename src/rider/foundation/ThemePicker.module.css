@@ -1,0 +1,88 @@
+.group {
+  min-inline-size: 0;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+  background: var(--surface-default);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-12);
+}
+
+.group label {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  min-width: var(--control-standard);
+  cursor: pointer;
+}
+
+.group input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.group span {
+  display: grid;
+  place-items: center;
+  min-height: var(--control-standard);
+  padding: var(--space-4) var(--space-16);
+  color: var(--text-secondary);
+  font: var(--text-14-bold-21);
+  border-radius: var(--radius-12);
+}
+
+.group label:hover span {
+  background: var(--surface-selected);
+}
+
+.group input:checked + span {
+  background: var(--brand-primary);
+  color: var(--text-on-primary);
+}
+
+.group input:focus-visible + span {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .group input:checked + span {
+    border: 2px solid Highlight;
+  }
+}
+
+.demo {
+  border-top: 1px solid var(--border-default);
+  margin-top: var(--space-48);
+  padding-block: var(--space-16);
+}
+
+.demo summary {
+  min-height: var(--control-standard);
+  font: var(--heading-20-bold-24);
+  padding-block: var(--space-12);
+  color: var(--brand-primary);
+  cursor: pointer;
+}
+
+.demo > div {
+  padding: var(--space-16);
+  border-radius: var(--radius-12);
+  border: 1px solid var(--border-control);
+}
+
+.demo p {
+  margin: 0 0 var(--space-16);
+}
+
+@media (max-width: 30rem) {
+  .group span { padding-inline: var(--space-8); }
+}

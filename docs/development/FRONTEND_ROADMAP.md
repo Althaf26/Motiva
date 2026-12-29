@@ -6,7 +6,7 @@ Fase 7 mengubah desain menjadi produk yang bisa diuji. Altop menyetujui modernis
 |---|---|---|---|
 | 7.1 | Existing Codebase & Architecture Audit | Inventaris code/API/data/test/legacy; reuse-refactor-rebuild; gap matrix terhadap freeze; kesiapan local env/Git; opsi migrasi dengan trade-off; rekomendasi dan persetujuan user | AUDIT SELESAI |
 | 7.2 | Frontend Architecture & Technology Selection | ADR stack, route/group, rendering, state/query/form/validation, shared API/contract, ownership, error/offline, migration/rollback, test strategy/baseline; owner dan milestone disetujui | DALAM DISKUSI |
-| 7.3 | Design System Implementation | DS V2 semantic token + type/font/logo, primitives nyata, states, theme modes, keyboard/44px/reduced motion, component previews dan regression; mulai DEV-QA-08/15/16 | PLANNED |
+| 7.3 | Design System Implementation | DS V2 semantic token + type/font/logo, primitives nyata, states, theme modes, keyboard/44px/reduced motion, component previews dan regression; mulai DEV-QA-08/15/16 | PLANNED · scope paket pertama disetujui |
 | 7.4 | App Shell & Global State | Navigation, shell responsive, hybrid vehicle context, session, refresh/cache/empty/offline, dialog/sheet/focus; route structure sesuai ADR | PLANNED |
 | 7.5 | Authentication & Onboarding | Email/password recovery/verification, Google, progressive, zero vehicle, secure sessions; audit gap auth lama dan uji tanpa akun ganda | PLANNED |
 | 7.6 | Garasi & Vehicle Catalog | Data model/year/variant dan source provenance, preset/custom, context, archive/restore, odometer reconciliation; mulai DEV-QA-11/20 | PLANNED |
@@ -29,6 +29,17 @@ Gunakan `SKILL_USAGE.md` untuk routing task. Custom motiva-frontend menjaga free
 - Lima temuan conditional freeze tidak diulang sebagai desain baru. Acceptance dan release gate tetap pada `../handoff/Motiva-Development-Backlog-V1.csv`.
 - Strategi bertahap disetujui di E-02a. Phase 7.2 menentukan coexistence /workshop, kontrol cutover, kompatibilitas data dan rollback.
 - Setelah Phase 7.1, buat catatan keputusan ADR hanya untuk opsi yang benar-benar dipilih. Tidak perlu memasang semua tooling sebelum kebutuhan terbukti.
+
+## Milestone Phase 7.3
+
+Urutan dan scope paket pertama disetujui melalui E-10d. Mulai paket setelah baseline dan Definition of Ready terpenuhi serta Altop menyetujui eksekusinya. [Test gate](PHASE_7_2_BASELINE_TEST_ROLLBACK.md#2-strategi-pengujian)
+
+| Milestone | Bukti selesai |
+|---|---|
+| Pra-7.3 · baseline legacy | Host integrasi tersedia, isolasi DB dan mock terverifikasi, dan gate sebelum paket pertama lulus. Simpan bukti build, typecheck, kontrak API, unit test dan regresi login rider, `/workshop`, serta QR. |
+| 7.3 · paket pertama | Preview foundation menampilkan token semantik DS V2, tipografi frozen, Switchback V2, serta tema Terang/Gelap/Sistem dengan CSS custom properties dan CSS Modules sesuai E-02i. |
+| 7.3 · komponen dasar | Preview dengan fixture sintetis menunjukkan tombol, input dengan label dan error, dialog, serta state loading, kosong, dan error. |
+| Exit 7.3 · handoff App Shell | Preview dibandingkan dengan frame freeze pada viewport yang disepakati. Bukti keyboard, fokus, target sentuh, reduced motion dan reflow terkait DEV-QA-08/15/16 dicatat. Penutupan backlog mengikuti acceptance kanonik lintas halaman. |
 
 ## Definition of Ready untuk mulai coding
 

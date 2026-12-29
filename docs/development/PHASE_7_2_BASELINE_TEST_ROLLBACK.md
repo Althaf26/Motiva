@@ -1,27 +1,35 @@
 # Motiva · Baseline Git, strategi pengujian dan rollback
 
-29 Desember 2026 · Phase 7.2 · Usulan E-01 dan E-10
+Phase 7.2 · E-01a–c dan E-10a–f disetujui Altop
 
-Arah arsitektur dan kontrak yang telah dipilih tercatat di Decision Log. Dokumen ini menyediakan pilihan sumber Git, pembuktian kesiapan, dan latihan rollback untuk persetujuan. [Decision Log](DECISION_LOG.md) · [Roadmap](FRONTEND_ROADMAP.md)
+Arah arsitektur, pembagian environment uji, host integrasi, PIC sementara, target rehearsal, dan urutan milestone telah disetujui. Host staging dan target pemulihan produksi masih dalam pembahasan. [Decision Log](DECISION_LOG.md) · [Milestone Phase 7.3](FRONTEND_ROADMAP.md#milestone-phase-73)
 
 ## 1. Baseline Git
 
-Pemeriksaan lokal menemukan Git 2.50.1. `git rev-parse --show-toplevel` gagal di workspace Motiva. Pencarian metadata lokal dan daftar repo milik akun GitHub yang terhubung belum memberi kandidat repo resmi Motiva. Pemeriksaan akun tersebut terbatas pada repo dengan afiliasi pemilik. Folder dan sidik jari audit merekam keadaan source saat diperiksa. Identitas commit dan remote harus ditetapkan sebelum mengandalkannya untuk rollback.
-
-| Jika tersedia | Arah yang disarankan | Bukti sebelum memakai baseline |
-|---|---|---|
-| Repo sumber resmi yang dikonfirmasi Altop | Cocokkan checkout resmi di lokasi terpisah dengan source lokal. Bedakan perubahan lokal sah dari perubahan upstream. Gunakan commit terverifikasi sebagai awal dan bawa perubahan lokal secara eksplisit. | Repo dan commit disepakati, diff ditinjau, cakupan source lengkap, build dan suite relevan dapat diulang. |
-| Folder lokal adalah sumber saat ini | Siapkan cadangan source yang aksesnya dibatasi, lalu setelah persetujuan buat baseline Git lokal dari inventaris file yang sudah direview. Gunakan commit/tag baseline untuk merujuk versi legacy sebelum pengembangan. | Snapshot cocok dengan source, daftar file yang masuk Git direview, salinan pemulihan bisa dibuka dari lokasi lain, bukti baseline ditautkan ke commit. |
-
-**Rekomendasi** — Tetapkan source resmi jika memang ada. Jika folder lokal adalah sumber yang hendak diteruskan, gunakan baseline Git lokal sebelum coding. Remote privat dapat dibahas jika kolaborasi lintas mesin dibutuhkan. Untuk cadangan setelah commit, `git bundle` dapat memuat commit dan refs yang dipilih dan diuji dengan pembukaan ulang. File di luar Git dan basis data memerlukan salinan terpisah. [Dokumentasi Git Bundle](https://git-scm.com/docs/git-bundle) · [Kesiapan lokal](LOCAL_READINESS.md)
+Commit awal `dbd8bff` di `main` menjadi acuan source legacy sesuai E-01a. Untuk rehearsal rollback, siapkan artefak build legacy dan buktikan kompatibilitasnya dengan backend, worker, dan skema saat cutover. [Commit baseline](https://github.com/Althaf26/Motiva/commit/dbd8bff33e8a5245d20f6dfd5b652ec7f12f6c37)
 
 - Inventaris Git mencakup source, lockfile, migrasi, fixture sintetis, aset yang diperlukan untuk build, ADR serta dokumentasi handoff dan acceptance. Review `.gitignore` dan daftar stage agar file konfigurasi lokal, kredensial, dump, log pribadi, dependensi dan output build tidak ikut. `.env.example` tetap dapat menyediakan nama variabel. [Git ignore](../../.gitignore) · [Build context](../../.dockerignore)
-- Simpan paket freeze FigCraft dan evidence besar sebagai artefak terverifikasi dengan checksum yang sudah ada. Usulan awal adalah menyimpan indeks, prosedur pemulihan, dan checksum di Git, serta menyimpan bundel freeze utuh pada lokasi yang ditentukan bersama. Checkout untuk QA desain perlu memasang kembali bundel ke jalur kanonik sebelum menjalankan verifier. Alternatifnya, masukkan artefak yang disetujui ke repo jika portabilitas satu checkout lebih penting dari ukuran. [Referensi desain](DESIGN_REFERENCES.md)
+- Indeks dan checksum freeze tersedia di Git. Bundel FigCraft dan bukti desain disimpan terpisah sesuai E-01a. Checkout untuk QA desain perlu memulihkan salinan terotorisasi ke jalur kanonik sebelum menjalankan verifier. Lokasi arsip jangka panjang masih terbuka. [Referensi desain](DESIGN_REFERENCES.md)
 - Untuk baseline rilis, catat commit, lockfile, versi Node/npm, artefak build, versi migrasi, konfigurasi rute dan worker, serta keputusan fitur yang mengubah hasil transaksi. Kode rollback harus dapat ditemukan dan dibangun kembali dari metadata itu.
 
 ## 2. Strategi pengujian
 
-**Kondisi sekarang.** Node 24.20.0 dan npm 12.2.2 tersedia. Dockerfile menargetkan Node 22. CLI Playwright Python dan cache Chromium ditemukan. Docker, Colima, Podman dan CLI PostgreSQL/Redis tidak ditemukan di PATH saat cek. Status layanan, kompatibilitas binary di perangkat, dan akses ke environment staging masih belum terbukti. Jadikan runtime deployment yang dikonfirmasi sebagai baseline pengujian utama. Gunakan Node lokal sebagai pemeriksaan tambahan. [Dockerfile](../../Dockerfile) · [Package manifest](../../package.json)
+**Gate disetujui melalui E-10a.**
+
+| Gate | Syarat lulus |
+|---|---|
+| Sebelum paket pertama | Build, typecheck, kontrak API, unit test dan regresi legacy lulus. Rekam bukti pembanding untuk login rider, `/workshop`, dan QR. Verifikasi isolasi DB dan provider sebelum runner migrasi dan seed dijalankan. |
+| Sebelum menggabungkan tiap paket | Semua SC-ID terdampak dan regresi legacy terkait lulus. Buktikan efek transaksi melalui DB dan pembacaan ulang API. Cakup timeout pascacommit, replay ID operasi, konflik revisi, isolasi akun dan kendaraan, reset per tindakan, serta deduplikasi pengingat sesuai perubahan. |
+| Sebelum mengalihkan `/` | Semua 83 kasus runtime applicable lulus, 3 N/A dikonfirmasi, seluruh P0 bebas regresi dan DEV-QA-08/11/15/16/20 selesai dengan bukti. Rehearsal mencakup service worker, `/workshop`, QR dua sisi, tautan lama, push, dan rollback dengan data yang ditulis rider baru. QA dan Altop memberi signoff sebelum pengalihan. |
+
+**Inventaris tooling.** Node 24.20.0, npm 12.2.2 dan CLI Playwright Python tersedia saat pemeriksaan. Dockerfile menargetkan Node 22. Docker, Colima, Podman dan CLI PostgreSQL/Redis tidak ditemukan di PATH. Akses staging dan kemampuan menjalankan layanan uji perlu diverifikasi. [Dockerfile](../../Dockerfile) · [Package manifest](../../package.json)
+
+### Environment uji
+
+| Environment | Cakupan sesuai E-10b |
+|---|---|
+| Integrasi per paket | GitHub Actions `ubuntu-24.04` x64 sesuai E-10e. Pakai checkout bersih, Node 22 sesuai Dockerfile dan PostgreSQL 17/PostGIS 3.5 disposable dengan role khusus dan port DB yang diakses lewat loopback. Sediakan dua akun rider, satu akun bengkel, kendaraan aktif dan arsip, serta provider mock. Simpan verifikasi freeze lokal dengan identitas revisi source yang sama. |
+| Staging menjelang cutover | Satu origin HTTPS berakses terbatas untuk rider, `/workshop`, dan API. Gunakan DB, Redis dan worker khusus staging, data sintetis dan provider mock. Cakup sesi, QR, tab lama, service worker, PWA dan rehearsal rollback pada browser serta perangkat fisik. |
 
 | Lapisan | Usulan pemeriksaan | Bukti yang diharapkan |
 |---|---|---|
@@ -36,23 +44,51 @@ Pemeriksaan lokal menemukan Git 2.50.1. `git rev-parse --show-toplevel` gagal di
 
 **Ukuran keberhasilan.** Jalankan regresi legacy sebelum perubahan dan setelah tiap paket migrasi. Mulai dari P0 Trip/Odometer, Perawatan/Pengingat, arsip, isolasi kendaraan/akun dan QR. Gunakan 86 SC-ID kanonik tanpa mengubah acceptance. Rilis memerlukan bukti runtime untuk semua kasus applicable, validasi tiga N/A dan lima backlog release-blocking. Simpan hasil per SC-ID. Status audit sebelumnya tetap 83 runtime NOT RUN dan 3 N/A. [Backlog kanonik](../handoff/Motiva-Development-Backlog-V1.csv)
 
+### Checklist gate baseline pra-7.3
+
+| Pemeriksaan | Bukti yang akan direkam |
+|---|---|
+| Source dan isolasi | Catat commit source `dbd8bff`, revisi workflow, Node/npm, dan versi image. Verifikasi bahwa `TEST_DATABASE_URL` menuju DB disposable loopback, terpisah dari dev dan produksi. Pastikan PostGIS dan pgcrypto tersedia, role uji dapat membuat schema fixture, serta data dan konfigurasi penyedia produksi tidak ikut ke job. |
+| Build dan suite legacy | Jalankan `npm ci`, `npm run check:api`, `npm run build`, `npm run typecheck`, `npm test`, dan `npm run test:client`. Rekam hasil per langkah, termasuk kasus gagal atau terlewati. Pemeriksaan API membuktikan pemetaan metode dan rute, sedangkan jsdom membuktikan perilaku DOM pada kasus yang diuji. |
+| Integrasi DB dan HTTP | Setelah isolasi dan build terverifikasi, jalankan `npm run test:integration` dan `npm run test:http` dengan DB disposable. Runner melakukan migrasi dan seed. Rekam health `ready`, respons rute legacy, dan hasil kasus otorisasi serta transaksi yang dicakup. |
+| Smoke browser | Pakai dua konteks browser terpisah dengan akun rider dan bengkel sintetis. Verifikasi login dan akses `/workshop`. Buat sesi QR, tempel kode pada rider, setujui akses untuk kendaraan uji, selesaikan servis, dan baca ulang histori. OTP uji hanya pada app loopback dengan DB disposable. Suite HTTP memakai sesi fixture dan memeriksa rute, sehingga bukti login dan interaksi QR dicatat dari smoke browser. |
+| Freeze dan persetujuan masuk | Verifikasi bundel freeze secara lokal dan tautkan hasil ke revisi baseline. Satukan log runner, fixture, bukti browser, hasil aktual, serta kasus `FAIL` atau `NOT RUN`. Altop memeriksa bukti gate baseline dan memberi persetujuan eksekusi paket pertama setelah gate lulus. |
+
+Checklist disetujui melalui E-10f. Matriks runtime Phase 7.12 dan lima backlog release-blocking mengikuti gate cutover pada E-10a. [Skrip proyek](../../package.json) · [Runner HTTP](../../tests/http.ts) · [Alur QR legacy](../workshop.md)
+
 ## 3. Rollback per lapisan
 
-| Gejala | Tindakan yang diusulkan | Pemeriksaan setelahnya |
+**Pemicu dan tindakan disetujui melalui E-01b.**
+
+| Pemicu | Tindakan | Pemeriksaan setelahnya |
 |---|---|---|
-| Rute baru, fokus atau render rider rusak | Balikkan entry/routing rider ke build legacy yang cocok. Pertahankan worker transisi dan backend yang memahami schema saat ini. | Periksa `/`, `/workshop`, `/legacy` bila tersedia, notifikasi lama, tab lama dan login. |
-| Mutasi baru memberi hasil salah, terjadi duplikasi atau ada konflik akses | Hentikan mutasi pada domain terdampak. Pertahankan baca aman dan status operasi. Identifikasi transaksi terkonfirmasi versus pending, lalu perbaiki maju menggunakan bukti dan aturan koreksi. | Periksa receipt, revisi, odo, jadwal, reminder dan histori. Hindari re-enable penulis estimasi legacy pada kendaraan yang sudah berpindah. |
-| Worker, cache atau pengiriman bermasalah | Hentikan delivery baru bila perlu. Kembalikan versi worker yang kompatibel dan periksa klaim serta delivery yang sudah diterima provider sebelum retry. Pertahankan jalur notifikasi lama selama masa transisi. | /workshop dapat memuat dokumen yang benar, jadwal lama tidak dikirim ulang, izin dan status inbox konsisten. |
-| Kerusakan data yang membutuhkan restore | Restore cadangan terverifikasi ke database baru yang terisolasi. Bandingkan dengan operasi yang terjadi setelah snapshot. Bahas rekonsiliasi dan pengalihan setelah data diperiksa. | Cek migrasi, jumlah baris, ID dan histori sampel, konsistensi aturan ukur, receipt yang masih berlaku, serta transaksi setelah snapshot. |
+| Gate gagal sebelum pengalihan | Tahan cutover. Perbaiki penyebab dan ulangi pemeriksaan terdampak. | Verifikasi bukti gate sebelum mengalihkan `/`. |
+| Satu regresi P0 terkonfirmasi setelah cutover pada login, alur inti rider, `/workshop`, atau QR | Pulihkan routing rider ke build legacy yang sudah lulus rehearsal dengan skema aktif. Pertahankan backend dan service worker kompatibel. | Ulangi smoke test login, portal, QR, tab lama, dan klik push. |
+| Satu indikasi valid akses lintas akun, simpan ganda, atau hasil transaksi salah | Segera batasi akses atau penulisan terdampak. Pertahankan pembacaan aman dan akses terotorisasi ke status operasi. Rekonsiliasi memakai bukti commit sebelum membuka kembali penulisan. | Periksa receipt, revisi, odometer, jadwal, pengingat, dan histori. Kendaraan yang sudah transisi tetap menggunakan aturan odometer baru. |
+| Worker mengirim ganda atau cache menukar dokumen portal dan rider | Jeda delivery yang terdampak dan cek pengiriman yang sudah diterima provider sebelum retry. Untuk cache yang tertukar, pulihkan worker kompatibel dan rollback routing bila portal masih terganggu. | Verifikasi `/workshop` memuat dokumen yang benar, pengiriman tetap satu kali per event, dan inbox konsisten. |
+| Kerusakan data membutuhkan restore | Pulihkan cadangan terverifikasi ke DB terisolasi. Rekonsiliasi transaksi setelah snapshot dan verifikasi data sebelum mempertimbangkan pengalihan DB. | Cek migrasi, ID dan histori, konsistensi aturan ukur, receipt yang masih berlaku, serta transaksi setelah snapshot. |
+
+Cacat lokal yang tidak menghambat alur inti atau mengancam data dapat diperbaiki di versi aktif.
 
 [ADR kontrak API dan rollback](PHASE_7_2_API_COMPATIBILITY_DISCUSSION.md) · [ADR transisi service worker](PHASE_7_2_ROUTING_CUTOVER_DISCUSSION.md) · [Dokumentasi PostgreSQL pg_restore](https://www.postgresql.org/docs/current/app-pgrestore.html)
 
-**Rehearsal yang disarankan.** Buat data sintetis di versi legacy, ambil cadangan, jalankan migrasi aditif di salinan, lalu buat Trip dan Servis dengan jalur baru. Latih rollback entry rider sambil mempertahankan backend kompatibel. Ulangi dengan worker dari versi lama yang masih terdaftar pada browser, termasuk login portal, QR, dan klik push. Restore cadangan ke database terisolasi secara terpisah dan catat transaksi yang hanya ada di versi sesudah snapshot. Ukur waktu pemulihan, tentukan target waktu dan batas kehilangan data bersama Altop berdasarkan hasil. Pisahkan prosedur rollback UI dari prosedur pemulihan DB.
+**Rehearsal yang disarankan.** Buat data sintetis di versi legacy, ambil cadangan, jalankan migrasi aditif di salinan, lalu buat Trip dan Servis dengan jalur baru. Latih rollback entry rider sambil mempertahankan backend kompatibel. Ulangi dengan worker dari versi lama yang masih terdaftar pada browser, termasuk login portal, QR, dan klik push. Restore cadangan ke database terisolasi dan identifikasi transaksi setelah snapshot untuk rekonsiliasi. Gunakan hasil rehearsal untuk membahas target pemulihan produksi bersama Altop.
 
-**Urutan dan peran usulan.** Altop menetapkan source dan scope. Engineering menyiapkan baseline yang bisa dipulihkan, lalu QA dan engineering mencatat hasil legacy di environment uji. Engineering dan pemilik data melatih kompatibilitas dan restore sebelum pengalihan root. QA dan Altop meninjau regresi portal, kasus P0 dan lima blocker sebelum signoff. Pemilik aktual, milestone bertanggal dan target pemulihan dibahas setelah kondisi lingkungan terverifikasi.
+### Target rehearsal
 
-## Keputusan untuk Altop
+| Tindakan | Target E-01c | Akhir pengukuran |
+|---|---|---|
+| Batasi akses, mutasi, atau delivery terdampak | ≤5 menit sejak indikasi valid | Pembatasan jalur terdampak terverifikasi. |
+| Rollback routing rider | ≤15 menit sejak regresi P0 terkonfirmasi | Build legacy kompatibel aktif. Smoke test login, `/workshop`, dan QR lulus. |
+| Restore DB terisolasi | ≤2 jam sejak keputusan restore | Cadangan pulih, integritas dasar lulus, dan transaksi setelah snapshot teridentifikasi untuk rekonsiliasi. |
 
-1. Pilih repo sumber resmi bila ada atau rencanakan baseline Git lokal dari workspace sekarang. Persetujuan arah Git dan izin membuat repo, commit, tag atau remote dapat dicatat dengan lingkup terpisah.
-2. Setujui lapisan uji legacy, integrasi PostGIS terisolasi, Playwright Node/TypeScript sebagai kandidat runner, dan perangkat fisik untuk gate rilis. Tentukan penyedia environment uji setelah inventaris alat.
-3. Setujui rehearsal rollback UI terlebih dahulu dengan backend kompatibel, penghentian mutasi terdampak untuk masalah integritas, serta restore DB di lingkungan terpisah sebagai latihan pemulihan data. Tetapkan pemilik dan target pemulihan setelah rehearsal yang disetujui.
+Rekonsiliasi dan verifikasi data menjadi syarat sebelum pengalihan DB. Target produksi dan batas kehilangan data dibahas setelah rehearsal.
+
+### Penanggung jawab
+
+Altop sementara memegang semua peran sesuai E-10c. Pada peran Engineering, Altop menyiapkan environment dan build pemulihan serta menjalankan tindakan insiden. Pada peran QA, Altop memeriksa bukti dan smoke test. Pada peran pemilik data, Altop memimpin restore dan rekonsiliasi. Pada peran Product Owner, Altop mengambil keputusan go/no-go dan menyetujui pembukaan kembali alur setelah bukti pemulihan cukup.
+
+## Keputusan yang masih terbuka
+
+1. Tentukan host dan akses staging, runner browser, serta detail fixture dan provider mock.
+2. Tentukan lokasi arsip freeze jangka panjang. Tinjau target pemulihan produksi dan batas kehilangan data setelah rehearsal.

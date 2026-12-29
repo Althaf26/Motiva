@@ -1,0 +1,142 @@
+name: Gate baseline pra-7.3
+
+on:
+  push:
+    branches: [ci/baseline-gate]
+    paths: ['.github/workflows/baseline-gate.yml', '.github/scripts/baseline-smoke.cjs']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: legacy
+    env:
+      BASELINE_SHA: dbd8bff33e8a5245d20f6dfd5b652ec7f12f6c37
+      DB_PORT: '55432'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NOTIFICATION_DELIVERY_ENABLED: 'false'
+    services:
+      postgis:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: motiva_gate
+          POSTGRES_USER: gate_bootstrap
+          # Only initializes this disposable job container.
+          POSTGRES_PASSWORD: isolated-job-fixture
+        ports:
+          - '127.0.0.1:55432:5432'
+        options: >-
+          --health-cmd "pg_isready -U gate_bootstrap -d motiva_gate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Checkout workflow
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          path: gate
+          sparse-checkout: .github/scripts
+
+      - name: Checkout source legacy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ env.BASELINE_SHA }}
+          path: legacy
+
+      - name: Set up Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - name: Verify source, isolation and database readiness
+        env:
+          POSTGIS_CONTAINER: ${{ job.services.postgis.id }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASELINE_SHA"
+          test -z "$(git status --porcelain)"
+          test ! -e .env
+          test -z "${DATABASE_URL:-}${TEST_DATABASE_URL:-}${REDIS_URL:-}${OTP_WEBHOOK_URL:-}${OTP_WEBHOOK_SECRET:-}${NOTIFICATION_WEBHOOK_URL:-}${NOTIFICATION_WEBHOOK_SECRET:-}${GOOGLE_CLIENT_ID:-}${GOOGLE_VISION_API_KEY:-}${VAPID_PRIVATE_KEY:-}"
+          test "$(docker port "$POSTGIS_CONTAINER" 5432/tcp)" = "127.0.0.1:$DB_PORT"
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          docker exec -i "$POSTGIS_CONTAINER" psql -X -v ON_ERROR_STOP=1 -v gate_password="$password" -U gate_bootstrap -d motiva_gate <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS postgis;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto;
+          CREATE ROLE motiva_gate LOGIN PASSWORD :'gate_password';
+          ALTER DATABASE motiva_gate OWNER TO motiva_gate;
+          SELECT postgis_full_version();
+          SELECT extname, extversion FROM pg_extension WHERE extname IN ('postgis', 'pgcrypto');
+          SQL
+          export PGPASSWORD="$password"
+          docker exec --env PGPASSWORD "$POSTGIS_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U motiva_gate -d motiva_gate -h 127.0.0.1 \
+            -c 'BEGIN; CREATE SCHEMA gate_probe; ROLLBACK;'
+          db_url="postgresql://motiva_gate:$password@127.0.0.1:$DB_PORT/motiva_gate"
+          echo "::add-mask::$db_url"
+          echo "TEST_DATABASE_URL=$db_url" >> "$GITHUB_ENV"
+          {
+            echo "### Legacy baseline"
+            echo "- Application source: $BASELINE_SHA"
+            echo "- Workflow revision: $GITHUB_SHA"
+            echo "- Runner: $(uname -m), Node $(node -v), npm $(npm -v)"
+            echo "- Database image: $(docker inspect --format '{{.Config.Image}} {{.Image}}' "$POSTGIS_CONTAINER")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check API route contract
+        run: npm run check:api
+      - name: Build legacy app
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test unit suite
+        run: npm test
+      - name: Test legacy DOM
+        run: npm run test:client
+      - name: Test DB integration
+        run: npm run test:integration
+      - name: Test HTTP against built app
+        run: npm run test:http
+
+      - name: Install isolated Chromium tooling
+        run: |
+          tools="$RUNNER_TEMP/motiva-browser"
+          npm install --prefix "$tools" --no-audit --no-fund playwright@1.58.2
+          "$tools/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Smoke legacy browser login and QR handover
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/motiva-browser/node_modules"
+          export DATABASE_URL="$TEST_DATABASE_URL"
+          export APP_URL=http://127.0.0.1:3000 OTP_DEV_MODE=true
+          JWT_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$JWT_SECRET"
+          export JWT_SECRET
+          node --import tsx prisma/demo.ts
+          node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/motiva-preview.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          ready=false
+          for attempt in {1..90}; do
+            if curl -fsS "$APP_URL/api/v1/health" 2>/dev/null | jq -e '.success and .data.status == "ready"' > /dev/null; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            cat "$RUNNER_TEMP/motiva-preview.log"
+            exit 1
+          fi
+          node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"

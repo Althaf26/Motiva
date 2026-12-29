@@ -1,0 +1,43 @@
+
+const glyphs={
+ home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
+ grid:'M3 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM14 4a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1ZM3 15a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM14 15a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1Z',
+ garage:'M2.5 20V7.8L12 3l9.5 4.8V20H18V10H6v10zm3.5-6h12M6 18h12',
+ wrench:'M20.5 6.2 17 9.7l-2.7-.6-.6-2.7L17.2 3A6.2 6.2 0 0 0 9 10.4L3 16.6a2.9 2.9 0 0 0 4.1 4.1l6.1-6.1a6.2 6.2 0 0 0 7.3-8.4Z',
+ route:'M5.5 9A3 3 0 1 1 5.5 3a3 3 0 1 1 0 6Zm3-3H17a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h8.5m3 3a3 3 0 1 1 0-6 3 3 0 1 1 0 6Z',
+ store:'M3 10l2-7h14l2 7a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v8h14v-8M9 21v-5h6v5M9 10l.8-7m5.2 7-.8-7',
+ pin:'M19.7 10c0 5.4-7.7 11.5-7.7 11.5S4.3 15.4 4.3 10a7.7 7.7 0 1 1 15.4 0Zm-4.9 0a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 1 1 5.6 0Z',
+ qr:'M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4m-8 0H4a1 1 0 0 1-1-1v-4M7 7h3v3H7zm7 0h3v3h-3zM7 14h3v3H7zm7 0h1v1h2v2m-3 0v.1',
+ bell:'M18.5 9.5a6.5 6.5 0 0 0-13 0C5.5 15 3 15 3 17a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1c0-2-2.5-2-2.5-7.5ZM10 21a3 3 0 0 0 4 0M12 2v1',
+ down:'m6.5 9 5.5 5.5L17.5 9',chevron:'m9 6 6 6-6 6',close:'M6 6l12 12M18 6 6 18', plus:'M12 4v16M4 12h16',minus:'M5 12h14',
+ edit:'m14.5 5 4.5 4.5M4 15.5l-1 5.4 5.5-1L20.4 8a3 3 0 0 0-4.4-4.4Z',
+ gauge:'M3.8 19a10 10 0 1 1 16.4 0h-16.4ZM12 15l5-6M6.5 11l-1-1m6.5-2V6.5M8 15H6',
+ expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+ list:'M9 5h12M9 12h12M9 19h12M3 5h.5M3 12h.5M3 19h.5',
+ oil:'M3 10h9l4 4 5-5 1 1-4 9H7l-4-3ZM3 11 1.5 9v6.5L4 17M6 6.5h6M9 7v3',
+ disc:'M22 12A10 10 0 1 1 12 2v4a6 6 0 1 0 6 6ZM15 2a10 10 0 0 1 7 7h-4a6 6 0 0 0-3-3ZM14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 12h.01M12 19h.01M7 7h.01',
+ filter:'M3 6h18v12H3zM6 9v6m3-6v6m3-6v6m3-6v6m3-6v6M6 3h12M6 21h12',
+ battery:'M2 7h20v13H2zM5 7V4h4v3m6 0V4h4v3M5.5 13h4m5 0h4m-2-2v4',
+ fuel:'M4 21V4a1.2 1.2 0 0 1 1-1h8a1 1 0 0 1 1 1v17M2 21h14M4 10h10m0 3h1a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V8l-4-4m4 7h-2a1 1 0 0 1-1-1V7',
+ drop:'M5 14c0-4 5-8 7-12 2 4 7 8 7 12a7 7 0 1 1-14 0Zm4 0a3 3 0 0 0 3 3',
+ bolt:'M14 2 4 14h7l-1 8L20 9h-7Z',
+ tire:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0ZM12 6v6l6-1m-6 1-6-1m6 1-3 5m3-5 3 5',
+ belt:'M7 6h11a5 5 0 1 1 0 10L7 18A6 6 0 1 1 7 6Zm3 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm9-1a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z',
+ calendar:'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM7 3v4m10-4v4M3 10h18',
+ trend:'M3 17 10 10l4 4 7-8m-6 0h6v6',
+ check:'m5 12 4 4L19 6',
+ search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2',
+ trash:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',
+ download:'M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5',
+ play:'m7 4 12 8-12 8Z',
+ settings:'M5 7h7m4 0h4M5 17h3m4 0h8M16 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM13 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.3',
+ shield:'M12 2c2 2 6 3 9 3v6c0 5-4 9-9 11-5-2-9-6-9-11V5c3 0 7-1 9-3Zm-4 9 3 3 5-5',
+ history:'M3 5v5h5M3.5 10A9 9 0 1 1 4 16M12 7v5l3 2',
+ star:'m12 2 3 6.6 7 .9-5 5 1.2 7L12 18l-6.3 3.5 1.3-7-5-5 7-.9z',
+ camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z'
+};
+function icon(name,size=20){return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[name]||glyphs.wrench}"/></svg>`}
+const logo=`<svg viewBox="0 0 52 34" width="43" height="30" aria-hidden="true"><path fill="currentColor" d="M0 32 14 2h10l1 14L39 2h12L37 32H26l8-17-16 17h-1l-1.5-17L8 32z"/></svg><i>Motiva</i>`;
+

@@ -1,0 +1,49 @@
+{
+  "version": "1.0",
+  "phase": "6.9.5.5",
+  "date": "2026-12-29",
+  "decision": "CONDITIONAL DESIGN FREEZE APPROVED by product owner (current conversation)",
+  "design_baseline": {
+    "file": "design/phase-6/frozen/Motiva-Wave-2-V1.figcraft",
+    "sha256": "d0d63665ecd9f9609c077d17db0e5b25474fba63dcc6d6166c669540571b157e",
+    "bundle_sha256": "be04ac17082ff5f81de452e091b3e2c304b226094c47af8b85c6e08823f341ac",
+    "wave_2_page_id": 216451,
+    "wave_2_present_start": 260391,
+    "wave_1_page_id": 183316,
+    "wave_1_present_start": 214709
+  },
+  "source_precedence": [
+    "P0 page 10 transaction/reconciliation contracts",
+    "Wave 2 page 11 transitions/special states",
+    "Design System V2 + high-fidelity module pages for visuals",
+    "Responsive page 07 layout reference"
+  ],
+  "audit": {
+    "design_pass": 79,
+    "design_partial": 7,
+    "runtime_not_run": 83,
+    "runtime_na": 3,
+    "p0_design_pass": 16,
+    "p1_p2_findings_pass": 14,
+    "p1_p2_findings_partial": 5
+  },
+  "release": "BLOCKED until all five backlog items and all applicable runtime tests pass, no unresolved P0/P1/P2 from the five, product decisions and QA signoff",
+  "backlog_ids": [
+    "DEV-QA-08",
+    "DEV-QA-11",
+    "DEV-QA-15",
+    "DEV-QA-16",
+    "DEV-QA-20"
+  ],
+  "source_files_sha256": {
+    "Manifest.csv": "b42285ca736dcece5a37a99bfea919d9ac6d8f7b6f1d419cf534c9be3bb08368",
+    "Tokens.json": "a4e9f8a793460c599172634be3ceff903cc7b8b59ac9aacb5ee6c7773702c771",
+    "Kontras.csv": "31f21abe4bc5c12e1047d1e9b8fb599382ee67aa6ff1fc8d02e7c93379582da8",
+    "Runtime.csv": "bb466ef133014f203729a22166b63a3ec4b294fd69de9d2e83eae9e8c629477b",
+    "Temuan.csv": "76d0fdb9bc4144ad408f8ab6953c9981b5976cd62f7b22a357464089011967a8",
+    "Motiva-Wave-2-Retest-V1.csv": "57ad2484f003c5913e0139b31759b42b0dad3cb9de9622d733efbb9103763292",
+    "Laporan.md": "54820711c6ac8345e8e4c80e2805f0d8d81c927d26efe97d91911fa466ac3d10"
+  },
+  "design_changed": false,
+  "frontend_changed": false
+}

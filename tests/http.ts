@@ -1,0 +1,179 @@
+import {spawn} from 'node:child_process'
+import {randomUUID,randomBytes} from 'node:crypto'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:net'
+import {setTimeout as delay} from 'node:timers/promises'
+import {prisma} from '@/lib/prisma'
+import {signAccess} from '@/lib/auth-credentials'
+import {today,shift} from '@/lib/health'
+
+async function test(){
+  assert.equal(process.env.NODE_ENV,'test')
+  assert.ok(!process.env.NOTIFICATION_WEBHOOK_URL&&!process.env.GOOGLE_VISION_API_KEY)
+  const port=await new Promise<number>((resolve,reject)=>{
+    const s=createServer()
+    s.on('error',reject)
+    s.listen(0,'127.0.0.1',()=>{const a=s.address();if(a&&typeof a==='object')s.close(()=>resolve(a.port))})
+  })
+  const base='http://127.0.0.1:'+port, root=base+'/api/v1'
+  const proc=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{
+    env:{...process.env,NODE_ENV:'production',APP_URL:base,OTP_DEV_MODE:'false'},stdio:['ignore','inherit','inherit']
+  })
+  const ids:string[]=[]
+  let checks=0
+  try{
+    for(let i=0;i<80;i++){
+      if(proc.exitCode!==null)throw new Error('Next exited before tests')
+      if(await fetch(root+'/health').then(r=>r.ok).catch(()=>false))break
+      await delay(250)
+    }
+    async function account(pro:boolean){
+      const user=await prisma.user.create({data:{name:'HTTP Test',subscriptionTier:pro?'pro':'free'}})
+      ids.push(user.id)
+      const s=await prisma.authSession.create({data:{userId:user.id,expiresAt:new Date(Date.now()+900000),refreshHash:randomBytes(32).toString('hex')}})
+      return signAccess(user.id,s.id)
+    }
+    const a=await account(true),b=await account(false)
+    async function api(method:string,path:string,expected:number,input?:unknown,key?:string,token=a){
+      const headers:Record<string,string>={Origin:base,'Content-Type':'application/json'}
+      if(token)headers.Authorization='Bearer '+token
+      if(key)headers['Idempotency-Key']=key
+      const res=await fetch(root+path,{method,headers,body:input===undefined?undefined:JSON.stringify(input),signal:AbortSignal.timeout(12_000)})
+      const response=await res.json()
+      assert.equal(res.status,expected,method+' '+path+' = '+res.status+' '+JSON.stringify(response.error||{}))
+      assert.ok(res.headers.get('cache-control')?.includes('no-store'))
+      assert.equal(response.success,expected<400)
+      checks++
+      return response.data
+    }
+    for(const path of ['/','/workshop','/manifest.webmanifest','/sw.js','/icon-192.png']){
+      const result=await fetch(base+path)
+      assert.equal(result.status,200,'Static asset '+path)
+      if(path==='/')assert.match(await result.text(),/Masuk ke Motiva/)
+      else await result.body?.cancel()
+      checks++
+    }
+    await api('GET','/health',200)
+    await api('GET','/me',401,undefined,undefined,'')
+    await api('GET','/me',200)
+    const config=await api('GET','/config',200,undefined,undefined,'')
+    assert.deepEqual(Object.keys(config).sort(),['googleClientId','vapidPublicKey'])
+    await api('POST','/auth/otp/request',503,{channel:'email',destination:randomUUID()+'@example.test'},undefined,'')
+    await api('PATCH','/me/preferences',422,{notificationChannels:['email']})
+    assert.deepEqual((await api('PATCH','/me/preferences',200,{notificationChannels:[]})).notificationChannels,[])
+    await api('GET','/fleet/overview',403,undefined,undefined,b)
+    await api('GET','/fleet/overview?limit=1&limit=2',422)
+    const presets=await api('GET','/component-templates?transmission=matic_cvt',200)
+    assert.equal(presets.length,12)
+    const payload={brand:'Yamaha',model:'NMAX 155',year:2024,currentOdometer:12000.15,transmissionType:'matic_cvt',isPrimary:true}
+    await api('POST','/vehicles',422,{...payload,userId:ids[1]})
+    await api('POST','/vehicles',422,{...payload,nickname:'N\0Max'})
+    const vidKey=randomUUID()
+    const [v,copy]=await Promise.all([1,2].map(()=>api('POST','/vehicles',201,payload,vidKey)))
+    assert.equal(v.id,copy.id)
+    const path='/vehicles/'+v.id
+    await api('POST','/vehicles',409,{...payload,year:2025},vidKey)
+    const electric=await api('POST','/vehicles',201,{...payload,model:'Volta',transmissionType:'electric'})
+    const corrected=await api('POST','/vehicles/'+electric.id+'/odometer',201,{
+      expectedOdometer:12000.15,odometerValue:11000,forceOverride:true
+    })
+    assert.equal(corrected.currentOdometer,11000)
+    const fleet=await api('GET','/vehicles',200)
+    assert.equal(fleet.filter((x:{isPrimary:boolean})=>x.isPrimary).length,1)
+    assert.ok(fleet[0].id===electric.id)
+    const overview=await api('GET','/fleet/overview?days=30&limit=2',200)
+    assert.equal(overview.vehicleCount,2)
+    assert.equal(overview.priorities.length,2)
+    assert.ok(!JSON.stringify(overview).includes('plateNumber'))
+    await api('PATCH',path,200,{isPrimary:true})
+    await api('GET',path+'/dashboard',404,undefined,undefined,b)
+    await api('DELETE',path,404,undefined,undefined,b)
+    await api('POST',path+'/odometer',404,{odometerValue:15000},undefined,b)
+    const dash=()=>api('GET',path+'/dashboard',200)
+    const first=await dash()
+    assert.equal(first.zones.length,6)
+    assert.equal(first.components.length,12)
+    assert.equal(first.maintenanceSummary.unknownIds.length,12)
+    assert.equal(first.maintenanceSummary.attentionIds.length,0)
+    assert.equal(first.components[0].maintenance.effectiveLifePct,null)
+    assert.equal(first.odometer.source,'manual')
+    assert.equal(first.lastService,null)
+    const custom=await api('POST',path+'/components',201,{customName:'Uji',zoneKey:'engine',kmInterval:100,dayInterval:200})
+    await api('PATCH',path+'/components/'+custom.id,200,{lastServiceDate:shift(today(),-5),lastServiceOdo:11910.15})
+    assert.equal((await dash()).components[0].healthStatus,'red')
+    await api('POST',path+'/odometer',201,{odometerValue:12002})
+    await api('POST',path+'/odometer',409,{odometerValue:12001})
+    await api('POST',path+'/odometer',201,{odometer_value:12001,force_override:true})
+    await api('POST',path+'/odometer',409,{odometerValue:11900,forceOverride:true})
+    await api('POST',path+'/odometer/ocr',422,{imageBase64:'invalid'})
+    const row={serviceDate:today(),odometerAtService:12001,totalCost:65000,items:[{vehicleComponentId:custom.id,action:'replace'}]}
+    await api('POST',path+'/service-records',422,{...row,serviceDate:shift(today(),1)})
+    await api('POST',path+'/service-records',422,{...row,items:[{vehicleComponentId:randomUUID(),action:'replace'}]})
+    const key=randomUUID()
+    const records=await Promise.all(Array.from({length:5},()=>api('POST',path+'/service-records',201,row,key)))
+    assert.equal(new Set(records.map(r=>r.id)).size,1)
+    assert.equal((await api('GET',path+'/service-records',200)).length,1)
+    assert.equal((await api('GET',path+'/service-records/'+records[0].id,200)).id,records[0].id)
+    await api('GET',path+'/service-records/'+records[0].id,404,undefined,undefined,b)
+    assert.equal((await dash()).components.find((c:{id:string})=>c.id===custom.id).effectiveLifePct,100)
+    const serviced=await dash()
+    assert.equal(serviced.lastService.id,records[0].id)
+    assert.equal(serviced.components.find((c:{id:string})=>c.id===custom.id).maintenance.evidence,'replacement')
+    const trip={distanceKm:1.25,durationSec:500,routeGeojson:{type:'LineString',coordinates:[[106,-6],[106.01,-6]]}}
+    const tripKey=randomUUID()
+    const duplicates=await Promise.all([1,2,3].map(()=>api('POST',path+'/trips',201,trip,tripKey)))
+    assert.equal(new Set(duplicates.map(t=>t.id)).size,1)
+    await Promise.all([1,2,3,4].map(()=>api('POST',path+'/trips',201,trip,randomUUID())))
+    assert.equal((await dash()).vehicle.currentOdometer,12007.25)
+    assert.equal((await api('GET',path+'/trips',200)).length,5)
+    const traveled=await dash()
+    assert.equal(traveled.odometer.source,'trip')
+    assert.equal(traveled.activities.length,3)
+    assert.ok(traveled.activities.every((item:{type:string})=>item.type==='trip'))
+    assert.ok(!JSON.stringify(traveled).includes('coordinates'))
+    const tPath=path+'/trips/'+duplicates[0].id
+    assert.ok((await api('GET',tPath,200)).routeGeojson.coordinates)
+    await api('GET',tPath,404,undefined,undefined,b)
+    await api('DELETE',tPath,200)
+    assert.equal((await dash()).vehicle.currentOdometer,12007.25)
+    const cost=await api('GET',path+'/analytics/cost?year='+today().slice(0,4),200)
+    assert.equal(cost.totalCost,65000)
+    await api('GET',path+'/analytics/cost',403,undefined,undefined,b)
+    const pdf=await fetch(root+path+'/service-records/export-pdf',{headers:{Authorization:'Bearer '+a}})
+    assert.equal(pdf.headers.get('content-type'),'application/pdf')
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,5).toString(),'%PDF-');checks++
+    const after=await api('GET',path+'/odometer/logs',200)
+    assert.equal(after.length,8)
+    await api('DELETE',path+'/service-records/'+records[0].id,200)
+    const garage=await api('GET','/vehicles?attention=true',200)
+    assert.equal(garage.length,2)
+    assert.ok(garage[0].attention.some((part:{id:string})=>part.id===custom.id))
+    assert.deepEqual(await api('GET','/vehicles?attention=true',200,undefined,undefined,b),[])
+    const restored=await dash()
+    const restoredPart=restored.components.find((c:{id:string})=>c.id===custom.id)
+    assert.equal(restoredPart.healthStatus,'red')
+    assert.equal(restoredPart.maintenance.evidence,'manual')
+    assert.equal(restored.lastService,null)
+    await api('POST',path+'/odometer',409,{odometerValue:15000,expectedOdometer:12001})
+    await api('GET','/workshops/nearby?lat=-6.26&lng=106.81&radius_km=10&official_only=true',200)
+    await api('GET','/workshop/me',403)
+    await api('GET',path+'/service-records/export-pdf',403,undefined,undefined,b)
+    await api('GET',path+'/trips',404,undefined,undefined,b)
+    await api('GET',path+'/odometer/logs',404,undefined,undefined,b)
+    await api('GET',path+'/service-records',404,undefined,undefined,b)
+    const choices=await Promise.all([path,'/vehicles/'+electric.id].map(vehiclePath=>
+      api('PATCH',vehiclePath,200,{isPrimary:true})))
+    assert.equal(choices.length,2)
+    const changed=await api('GET','/vehicles',200)
+    assert.equal(changed.filter((item:{isPrimary:boolean})=>item.isPrimary).length,1)
+    await api('PATCH',path,200,{isPrimary:true})
+    await api('DELETE',path,200)
+    assert.equal((await api('GET','/vehicles',200))[0].isPrimary,true)
+    console.log('HTTP checks passed: '+checks)
+  }finally{
+    proc.kill('SIGTERM')
+    await prisma.user.deleteMany({where:{id:{in:ids}}})
+    await prisma.$disconnect()
+  }
+}
+test().catch(e=>{console.error(e.message);process.exitCode=1})

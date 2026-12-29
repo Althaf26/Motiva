@@ -1,0 +1,356 @@
+﻿State,Judul,Konteks,Varian,Kembali,Aksi,Skenario,320 px,390 px,768 px,1024 px,1440 px
+login,Masuk,Gunakan akun Motiva untuk melanjutkan.,eye,,Masuk → home | Lanjutkan dengan Google → google | Daftar dengan email → signup | Lupa kata sandi? → forgot | Bantuan masuk → help,SC-01-01 SC-01-02 SC-01-03 SC-01-05 SC-06-15 SC-08-07 SC-09-01 SC-09-03 SC-09-07,216452,216999,217546,218093,218707
+eye,Masuk,Kata sandi ditampilkan.,standard,login,Masuk → home | Sembunyikan → login,SC-09-03 SC-09-07,216475,217022,217569,218118,218732
+help,Bantuan masuk,Gunakan cara yang sama seperti saat membuat akun.,standard,login,Pulihkan akun → forgot | Masuk dengan Google → google,,216492,217039,217586,218138,218752
+signup,Buat akun,Email ini akan digunakan untuk memverifikasi akunmu.,standard,login,Daftar → verify | Sudah punya akun → login,SC-01-01 SC-01-03 SC-09-01,216509,217056,217603,218158,218772
+invalid,Buat akun,,standard,login,Perbaiki isian → signup,SC-01-03,216527,217074,217621,218179,218793
+duplicate,Periksa email,Belum bisa melanjutkan pendaftaran. Coba masuk atau pulihkan akun jika kamu pernah mendaftar.,standard,signup,Masuk → login | Pulihkan akun → forgot,SC-01-03,216543,217090,217637,218198,218812
+verify,Periksa email,Buka tautan yang kami kirim ke raka@contoh.id. Akun menunggu verifikasi.,standard,signup,Buka tautan → verified | Kirim ulang → wait | Ubah email → signup,SC-01-01 SC-01-03 SC-01-04 SC-09-01,216554,217101,217648,218212,218826
+expired,Tautan kedaluwarsa,Minta tautan baru untuk melanjutkan verifikasi.,standard,login,Kirim tautan baru → wait,SC-01-04,216570,217117,217664,218231,218845
+wait,Email terkirim,Cek kotak masuk dan folder spam. Tunggu sebelum meminta tautan baru.,standard,login,Buka tautan baru → verified,SC-01-04,216646,217193,217740,218310,218924
+verified,Email terverifikasi,Akun raka@contoh.id siap dipakai.,standard,,Lanjutkan → welcome,SC-01-01 SC-01-04 SC-09-01,216656,217203,217750,218323,218937
+google,Pilih akun Google,Lanjutkan ke Motiva dengan akun pilihanmu.,standard,login,Raka · Akun terdaftar → home | Dina · Akun baru → welcome | Batal → cancelG,SC-01-02 SC-01-05,216663,217210,217757,218332,218946
+cancelG,Masuk,Proses masuk dengan Google dibatalkan.,standard,,Coba lagi → google | Masuk dengan email → login,SC-01-02,216676,217223,217770,218348,218962
+forgot,Pulihkan akun,"Jika tersedia, petunjuk pemulihan akan dikirim lewat email.",standard,login,Kirim tautan → resetlink | Masuk dengan Google → google,SC-01-03 SC-01-05,216685,217232,217779,218359,218973
+resetlink,Periksa email,Buka tautan pemulihan terbaru untuk mengganti kata sandi.,standard,login,Buka tautan → reset | Minta tautan baru → forgot,SC-01-05,216699,217246,217793,218376,218990
+reset,Kata sandi baru,,standard,forgot,Simpan kata sandi → resetok,SC-01-05,216710,217257,217804,218390,219004
+resetok,Kata sandi diubah,Gunakan kata sandi baru saat masuk.,standard,,Masuk → login,SC-01-05,216725,217272,217819,218408,219022
+welcome,Motor pertama,Tambahkan motor untuk melihat jadwal perawatan. Kamu juga bisa melakukannya nanti.,standard,,Tambah motor → brand | Nanti saja → empty,SC-01-01 SC-01-02 SC-01-04 SC-01-06 SC-02-01 SC-09-01,216796,217343,217890,218481,219095
+empty,Beranda,Belum ada motor. Mulai dari merek atau isi data sendiri.,standard,,Tambah motor → brand | Isi manual → private,SC-01-06 SC-03-07 SC-08-02,216806,217353,217900,218493,219107
+resume,Lanjutkan setup,Pilihan terakhir tersedia untuk akun ini.,standard,,Lanjutkan → year | Mulai ulang → brand | Nanti saja → empty,SC-01-06,216815,217362,217909,218504,219118
+account,Kelola akun,Pastikan akses ke akunmu sebelum menghapus data.,standard,,Hapus akun → reauthG | Kembali ke profil → profile,SC-01-07,216832,217379,217926,218523,219137
+profile,Profil,Raka Pratama,standard,,Kelola akun → account | Tampilan → theme | Izin lokasi → denied | Beranda → home,SC-01-07 SC-08-01 SC-08-09 SC-09-06,216847,217394,217941,218540,219154
+reauthG,Verifikasi identitas,Gunakan kembali akun Google yang terhubung untuk melanjutkan.,standard,account,Verifikasi dengan Google → delete | Batal → account,SC-01-07,216866,217413,217960,218561,219175
+reauthP,Verifikasi identitas,Konfirmasi identitas akun email.,standard,profile,Verifikasi akun → delete | Batal → profile,SC-01-07,216877,217424,217971,218575,219189
+expiredG,Verifikasi berakhir,Akun belum dihapus. Verifikasi ulang untuk melanjutkan.,standard,,Verifikasi ulang → reauthG | Batal → account,SC-01-07,216891,217438,217985,218592,219206
+delete,Hapus akun?,Semua motor dan riwayatnya akan dihapus. Tindakan ini tidak bisa dibatalkan.,dialog,profile,Batal → profile | Hapus permanen → deleted,SC-01-07 SC-08-09 SC-09-06,216964,217511,218058,218667,219281
+deleted,Akun dihapus,Permintaan penghapusan sudah dikonfirmasi.,standard,,Kembali ke Masuk → login,SC-01-07,216976,217523,218070,218682,219296
+brand,Pilih merek,Tambah motor · 1 dari 5,choices,garage,Yamaha → model | Honda → modelH | Polytron → electric | Motor tidak ditemukan → missing,SC-01-06 SC-02-01 SC-02-02 SC-02-03 SC-03-05 SC-08-02 SC-09-01 SC-10-05,219321,220771,222221,223671,225277
+model,Pilih model,Yamaha · 2 dari 5,choices,brand,YZF-R25 → year | NMAX 155 → yearN | Cari model lain → missing,SC-02-01 SC-02-02 SC-02-03 SC-02-04 SC-09-01,219343,220793,222243,223696,225302
+modelH,Pilih model,Honda · 2 dari 5,choices,brand,CBR250RR → yearH | Cari model lain → missing,,219359,220809,222259,223715,225321
+year,Tahun produksi,YZF-R25 · Indonesia · 3 dari 5,choices,model,2025 → variant | 2022 → variant22 | Belum tahu → unknown,SC-01-06 SC-02-01 SC-02-02 SC-02-03 SC-02-05 SC-02-06 SC-09-01 SC-09-09,219372,220822,222272,223731,225337
+yearN,Tahun produksi,NMAX 155 · Indonesia · 3 dari 5,choices,model,2022 → variantN | Belum tahu → unknown,SC-02-02 SC-02-03 SC-02-06,219388,220838,222288,223750,225356
+yearH,Tahun produksi,CBR250RR · Indonesia · 3 dari 5,choices,modelH,2021 → variantH | Belum tahu → unknown,,219401,220851,222301,223766,225372
+variant,Pilih varian,YZF-R25 · 2025 · Indonesia,photo,year,ABS → idvariant | Varian tidak ada → missing,SC-02-01 SC-02-02 SC-02-03 SC-02-06 SC-09-01 SC-09-09,219462,220912,222362,223830,225436
+idvariant,Konfirmasi motor,YZF-R25 · 2025,standard,variant,Lanjutkan → inputvariant | Ubah tahun → year | Ganti model → brand,SC-02-01 SC-02-02 SC-02-03 SC-09-01,219477,220927,222377,223848,225454
+inputvariant,Odometer awal,YZF-R25 · 2025 · 4 dari 5,standard,idvariant,Lihat preset → presetvariant | Belum tahu → noOdovariant,SC-02-01 SC-02-03 SC-02-05 SC-09-01,219499,220949,222399,223873,225479
+presetvariant,Tinjau perawatan,YZF-R25 · 2025 · 5 dari 5,standard,inputvariant,Simpan motor → okpresetvariant | Tinjau identitas → idvariant,SC-02-01 SC-02-03 SC-09-01,219513,220963,222413,223890,225496
+okpresetvariant,Motor ditambahkan,YZF-R25 · 2025 · ABS,standard,,Lihat motor → detailpresetvariant,SC-02-01 SC-09-01,219538,220988,222438,223918,225524
+detailpresetvariant,Detail motor,YZF-R25 · 2025 · ABS,photo,okpresetvariant,Tinjau pengingat → newReminder,SC-02-01,219552,221002,222452,223934,225540
+noOdovariant,Tinjau perawatan,YZF-R25 · 2025 · 5 dari 5,standard,inputvariant,Simpan motor → oknoOdovariant | Tinjau identitas → idvariant,SC-02-05,219573,221023,222473,223958,225564
+oknoOdovariant,Motor ditambahkan,YZF-R25 · 2025 · ABS,standard,,Lihat motor → detailnoOdovariant,SC-02-05,219598,221048,222498,223986,225592
+detailnoOdovariant,Detail motor,YZF-R25 · 2025 · ABS,photo,oknoOdovariant,Tinjau pengingat → newReminder,,219676,221126,222576,224066,225672
+variant22,Pilih varian,YZF-R25 · 2022 · Indonesia,photo,year,Standar → idvariant22 | Varian tidak ada → missing,SC-02-02 SC-02-06 SC-09-09,219697,221147,222597,224090,225696
+idvariant22,Konfirmasi motor,YZF-R25 · 2022,standard,variant22,Lanjutkan → inputvariant22 | Ubah tahun → year | Ganti model → brand,SC-02-02,219712,221162,222612,224108,225714
+inputvariant22,Odometer awal,YZF-R25 · 2022 · 4 dari 5,standard,idvariant22,Lihat preset → presetvariant22 | Belum tahu → noOdovariant22,,219734,221184,222634,224133,225739
+presetvariant22,Tinjau perawatan,YZF-R25 · 2022 · 5 dari 5,standard,inputvariant22,Simpan motor → okpresetvariant22 | Tinjau identitas → idvariant22,,219748,221198,222648,224150,225756
+okpresetvariant22,Motor ditambahkan,YZF-R25 · 2022 · Standar,standard,,Lihat motor → detailpresetvariant22,,219773,221223,222673,224178,225784
+detailpresetvariant22,Detail motor,YZF-R25 · 2022 · Standar,photo,okpresetvariant22,Tinjau pengingat → newReminder,,219787,221237,222687,224194,225800
+noOdovariant22,Tinjau perawatan,YZF-R25 · 2022 · 5 dari 5,standard,inputvariant22,Simpan motor → oknoOdovariant22 | Tinjau identitas → idvariant22,,219808,221258,222708,224218,225824
+oknoOdovariant22,Motor ditambahkan,YZF-R25 · 2022 · Standar,standard,,Lihat motor → detailnoOdovariant22,,219897,221347,222797,224310,225916
+detailnoOdovariant22,Detail motor,YZF-R25 · 2022 · Standar,photo,oknoOdovariant22,Tinjau pengingat → newReminder,,219911,221361,222811,224326,225932
+variantN,Pilih varian,NMAX 155 · 2022 · Indonesia,photo,yearN,Standar → idvariantN | Varian tidak ada → missing,SC-02-02 SC-02-03 SC-02-06,219932,221382,222832,224350,225956
+idvariantN,Konfirmasi motor,NMAX 155 · 2022,standard,variantN,Lanjutkan → inputvariantN | Ubah tahun → yearN | Ganti model → brand,SC-02-03,219947,221397,222847,224368,225974
+inputvariantN,Odometer awal,NMAX 155 · 2022 · 4 dari 5,standard,idvariantN,Lihat preset → presetvariantN | Belum tahu → noOdovariantN,SC-02-03,219969,221419,222869,224393,225999
+presetvariantN,Tinjau perawatan,NMAX 155 · 2022 · 5 dari 5,standard,inputvariantN,Simpan motor → okpresetvariantN | Tinjau identitas → idvariantN,SC-02-03,219983,221433,222883,224410,226016
+okpresetvariantN,Motor ditambahkan,NMAX 155 · 2022 · Standar,standard,,Lihat motor → detailpresetvariantN,,220008,221458,222908,224438,226044
+detailpresetvariantN,Detail motor,NMAX 155 · 2022 · Standar,photo,okpresetvariantN,Tinjau pengingat → newReminder,,220022,221472,222922,224454,226060
+noOdovariantN,Tinjau perawatan,NMAX 155 · 2022 · 5 dari 5,standard,inputvariantN,Simpan motor → oknoOdovariantN | Tinjau identitas → idvariantN,,220107,221557,223007,224542,226148
+oknoOdovariantN,Motor ditambahkan,NMAX 155 · 2022 · Standar,standard,,Lihat motor → detailnoOdovariantN,,220132,221582,223032,224570,226176
+detailnoOdovariantN,Detail motor,NMAX 155 · 2022 · Standar,photo,oknoOdovariantN,Tinjau pengingat → newReminder,,220146,221596,223046,224586,226192
+variantH,Pilih varian,CBR250RR · 2021 · Indonesia,photo,yearH,ABS → idvariantH | Varian tidak ada → missing,,220167,221617,223067,224610,226216
+idvariantH,Konfirmasi motor,CBR250RR · 2021,standard,variantH,Lanjutkan → inputvariantH | Ubah tahun → yearH | Ganti model → brand,,220182,221632,223082,224628,226234
+inputvariantH,Odometer awal,CBR250RR · 2021 · 4 dari 5,standard,idvariantH,Lihat preset → presetvariantH | Belum tahu → noOdovariantH,,220204,221654,223104,224653,226259
+presetvariantH,Tinjau perawatan,CBR250RR · 2021 · 5 dari 5,standard,inputvariantH,Simpan motor → okpresetvariantH | Tinjau identitas → idvariantH,,220218,221668,223118,224670,226276
+okpresetvariantH,Motor ditambahkan,CBR250RR · 2021 · ABS,standard,,Lihat motor → detailpresetvariantH,,220243,221693,223143,224698,226304
+detailpresetvariantH,Detail motor,CBR250RR · 2021 · ABS,photo,okpresetvariantH,Tinjau pengingat → newReminder,,220321,221771,223221,224778,226384
+noOdovariantH,Tinjau perawatan,CBR250RR · 2021 · 5 dari 5,standard,inputvariantH,Simpan motor → oknoOdovariantH | Tinjau identitas → idvariantH,,220342,221792,223242,224802,226408
+oknoOdovariantH,Motor ditambahkan,CBR250RR · 2021 · ABS,standard,,Lihat motor → detailnoOdovariantH,,220367,221817,223267,224830,226436
+detailnoOdovariantH,Detail motor,CBR250RR · 2021 · ABS,photo,oknoOdovariantH,Tinjau pengingat → newReminder,,220381,221831,223281,224846,226452
+newReminder,Pengingat,Belum ada jadwal untuk motor baru ini. Atur interval sesuai buku servis.,standard,,Lihat panduan → source,,220402,221852,223302,224870,226476
+source,Sumber interval,Cocokkan tahun dan varian dengan buku servis. Preset umum hanya memuat jenis tindakan.,standard,,Kembali ke pengingat → newReminder,,220409,221859,223309,224879,226485
+electric,Motor listrik,Polytron · Pilihan model,standard,brand,Tinjau perawatan → presetE | Pilih merek lain → brand,SC-02-03,220416,221866,223316,224888,226494
+presetE,Preset umum,Motor listrik,standard,electric,Tambah manual → private,SC-02-03,220428,221878,223328,224903,226509
+missing,Model tidak ditemukan,Coba kata kunci lain atau simpan motor hanya di garasimu.,standard,brand,Tambah manual → private | Ulangi pencarian → brand,SC-02-02 SC-02-04,220511,221961,223411,224989,226595
+private,Motor pribadi,Data ini hanya untuk akunmu.,standard,missing,Tinjau perawatan → unknown,SC-02-04,220522,221972,223422,225003,226609
+unknown,Tinjau data manual,Tahun dan kilometer dapat dilengkapi nanti.,standard,private,Simpan pribadi → privateok | Lengkapi data → private,SC-02-04 SC-02-05,220540,221990,223440,225024,226630
+privateok,Motor harian,Tersimpan di garasi pribadi.,standard,private,Lengkapi odometer → first,SC-02-04 SC-02-05,220560,222010,223460,225047,226653
+manualOld,Motor pribadi,Motor harian · B 3710 FOX,standard,,Hubungkan ke katalog → match,SC-02-07,220578,222028,223478,225068,226674
+match,Cocokkan motor,Yamaha NMAX 155 · 2022 · Standar,standard,manualOld,Hubungkan → linked | Batal → manualOld,SC-02-07,220591,222041,223491,225083,226689
+linked,Motor terhubung,NMAX 155 · B 3710 FOX,standard,,Lihat detail → linkedDetail,SC-02-07,220611,222061,223511,225106,226712
+linkedDetail,Detail motor,NMAX 155 · B 3710 FOX,standard,,Kembali → linked,SC-02-07,220627,222077,223527,225124,226730
+v1,Preset versi 1,NMAX 155 · B 3128 RKA,standard,,Tinjau versi 2 → v2,SC-02-08,220707,222157,223607,225206,226812
+v2,Tinjau perubahan,Pengaturan kustom tetap digunakan.,standard,v1,Terapkan versi 2 → v2ok | Tetap versi 1 → v1,SC-02-08,220717,222167,223617,225218,226824
+v2ok,Preset versi 2,NMAX 155 · B 3128 RKA,standard,,Kembali ke preset → resetPreset,SC-02-08,220734,222184,223634,225238,226844
+garage,Garasi,Pilih motor yang ingin kamu pantau.,standard,home,Tambah motor → brand | Atur motor → manage | Ganti motor → switch | Perbarui odometer → odo,SC-02-01 SC-03-01 SC-08-01 SC-10-05,226883,228027,229171,230315,231569
+switch,Ganti motor,Motor lain tetap dipantau.,choices,garage,NMAX · B 3128 RKA → home | CBR · B 6192 RKA → cbr | R25 · B 4251 RKA → r25,SC-03-01 SC-07-05 SC-09-09,226907,228051,229195,230342,231596
+home,Beranda,NMAX 155 · B 3128 RKA,dashboard,,Catat servis → care | Perbarui odometer → odo | Semua pengingat → all | Ganti motor → switch | Perjalanan → trip | Garasi → garage | Profil → profile,SC-01-02 SC-03-01 SC-04-02 SC-08-01 SC-08-04 SC-09-04 SC-09-09 SC-10-05,226923,228067,229211,230361,231615
+cbr,Beranda,CBR250RR · B 6192 RKA,dashboard,,Catat servis → svcB | Perbarui odometer → odB | Semua pengingat → all | Ganti motor → switch,SC-03-01 SC-03-02 SC-06-14 SC-07-05 SC-09-09,226952,228096,229240,230392,231646
+r25,Beranda,R25 · B 4251 RKA,dashboard,,Catat servis → svcC | Perbarui odometer → odC | Semua pengingat → all | Ganti motor → switch,SC-03-01 SC-03-02 SC-09-09,226975,228119,229263,230417,231671
+svcB,Catat servis,CBR250RR · B 6192 RKA,standard,cbr,Simpan servis → savedB,SC-03-02,227038,228182,229326,230482,231736
+savedB,Servis tersimpan,CBR250RR · B 6192 RKA,standard,,Perbarui odometer → afterB,SC-03-02,227056,228200,229344,230503,231757
+odB,Perbarui odometer,CBR250RR · B 6192 RKA,standard,cbr,Simpan pembacaan → odokB,,227069,228213,229357,230518,231772
+odokB,Garasi,CBR250RR · B 6192 RKA,standard,,Pilih NMAX → odotherB,,227087,228231,229375,230539,231793
+odotherB,Beranda,NMAX 155 · B 3128 RKA,standard,,Lihat Garasi → odokB,,227103,228247,229391,230557,231811
+afterB,Perbarui odometer,CBR250RR · B 6192 RKA,standard,savedB,Simpan pembacaan → afterokB,SC-03-02,227119,228263,229407,230575,231829
+afterokB,Garasi,CBR250RR · B 6192 RKA,standard,,Pilih NMAX → afterotherB,SC-03-02,227137,228281,229425,230596,231850
+afterotherB,Beranda,NMAX 155 · B 3128 RKA,standard,,Lihat Garasi → afterokB | Pilih R25 → afterR,SC-03-02,227156,228300,229444,230617,231871
+svcC,Catat servis,R25 · B 4251 RKA,standard,r25,Simpan servis → savedC,SC-03-02,227238,228382,229526,230701,231955
+savedC,Servis tersimpan,R25 · B 4251 RKA,standard,,Perbarui odometer → afterC,SC-03-02,227256,228400,229544,230722,231976
+odC,Perbarui odometer,R25 · B 4251 RKA,standard,r25,Simpan pembacaan → odokC,,227269,228413,229557,230737,231991
+odokC,Garasi,R25 · B 4251 RKA,standard,,Pilih NMAX → odotherC,,227287,228431,229575,230758,232012
+odotherC,Beranda,NMAX 155 · B 3128 RKA,standard,,Lihat Garasi → odokC,,227303,228447,229591,230776,232030
+afterC,Perbarui odometer,R25 · B 4251 RKA,standard,savedC,Simpan pembacaan → afterokC,SC-03-02,227319,228463,229607,230794,232048
+afterokC,Garasi,R25 · B 4251 RKA,standard,,Pilih NMAX → afterotherC,SC-03-02,227337,228481,229625,230815,232069
+afterotherC,Beranda,NMAX 155 · B 3128 RKA,standard,,Lihat Garasi → afterokC,,227356,228500,229644,230836,232090
+afterR,Beranda,R25 · B 4251 RKA,standard,,Lihat Garasi → afterokB,SC-03-02,227436,228580,229724,230918,232172
+twin,Dua motor serupa,NMAX 155 · 2022,standard,,Servis motor kedua → twin2,SC-03-03,227452,228596,229740,230936,232190
+twin2,Catat servis,Kedua · B 3720 RKA,standard,twin,Simpan servis → twinsaved,SC-03-03,227465,228609,229753,230951,232205
+twinsaved,Riwayat dua motor,NMAX 155 · 2022,standard,,Lihat motor pertama → twin1,SC-03-03,227480,228624,229768,230969,232223
+twin1,Harian · B 3128 RKA,NMAX 155 · 2022,standard,,Lihat kedua motor → twinsaved,SC-03-03,227499,228643,229787,230990,232244
+manage,Atur motor,NMAX 155 · B 3128 RKA,standard,garage,Edit identitas → nickname | Koreksi tahun → fixYear | Tambah motor baru → brand | Arsipkan motor → archiveA,SC-03-04 SC-03-05 SC-03-07,227512,228656,229800,231005,232259
+nickname,Edit identitas,NMAX 155 · B 3128 RKA,standard,manage,Simpan perubahan → nickok,SC-03-04,227533,228677,229821,231029,232283
+nickok,Motor kampus,NMAX 155 · B 3231 RKA,standard,,Lihat riwayat → nickhist,SC-03-04,227548,228692,229836,231047,232301
+nickhist,Riwayat servis,Motor kampus · B 3231 RKA,standard,,Kembali → nickok,SC-03-04,227628,228772,229916,231129,232383
+fixYear,Koreksi tahun,Untuk motor yang sama. Tambahkan motor baru jika kendaraan sudah berganti.,standard,manage,Konfirmasi koreksi → fixed | Batal → manage | Motor pengganti → brand,SC-03-05,227641,228785,229929,231144,232398
+fixed,Identitas diperbarui,NMAX 155 · B 3128 RKA,standard,,Tinjau data → fixDetail,SC-03-05,227666,228810,229954,231172,232426
+fixDetail,Detail motor,NMAX 155 · B 3128 RKA,standard,,Kembali → fixed,SC-03-05,227685,228829,229973,231193,232447
+archiveB,Arsipkan motor?,CBR250RR · B 6192 RKA,dialog,garage,Arsipkan → archived | Batal → garage,SC-03-06,227698,228842,229986,231208,232462
+archived,Garasi,2 motor dipantau.,standard,,Lihat arsip → archiveHist | Semua pengingat → archNotif,SC-03-06,227719,228863,230007,231232,232486
+archNotif,Semua pengingat,2 motor dipantau.,standard,,Garasi → archived,SC-03-06,227734,228878,230022,231249,232503
+archiveHist,Riwayat arsip,CBR250RR · B 6192 RKA,standard,archived,Pulihkan motor → restore,SC-03-06 SC-03-08,227747,228891,230035,231264,232518
+restore,Tinjau sebelum pulih,CBR250RR · B 6192 RKA,standard,archiveHist,Pulihkan → restored | Batal → archiveHist,SC-03-08,227827,228971,230115,231347,232601
+restored,Pemantauan aktif,Motor pilihanmu tidak berubah.,standard,,Lihat pengingat → restNotif,SC-03-08,227847,228991,230135,231370,232624
+restNotif,Semua pengingat,NMAX 155 · B 3128 RKA,standard,,Kembali → restored,SC-03-08,227866,229010,230154,231391,232645
+archiveA,Pilih motor pengganti,NMAX akan diarsipkan. Pilih motor aktif berikutnya.,standard,manage,Gunakan CBR250RR → confirmA | Batal → manage,SC-03-07,227882,229026,230170,231409,232663
+confirmA,Arsipkan NMAX?,NMAX 155 · B 3128 RKA,dialog,manage,Arsipkan → newActive | Batal → manage,SC-03-07,227893,229037,230181,231423,232677
+newActive,Garasi,NMAX sudah diarsipkan.,standard,,Lihat arsip → readA,SC-03-07,227908,229052,230196,231441,232695
+readA,Riwayat NMAX,NMAX 155 · B 3128 RKA,standard,,Kembali → newActive,,227921,229065,230209,231456,232710
+last,Arsipkan motor terakhir?,Garasi akan kosong. Riwayat tetap tersedia di arsip.,dialog,manage,Arsipkan → lastEmpty | Batal → manage,SC-03-07,227934,229078,230222,231471,232725
+lastEmpty,Garasi kosong,Motor terakhir sudah diarsipkan.,standard,,Tambah motor → brand | Beranda → empty,SC-03-07,228010,229154,230298,231550,232804
+odo,Perbarui odometer,NMAX 155 · B 3128 RKA,standard,garage,Simpan pembacaan → calHome | Batal → home,SC-04-01 SC-04-02 SC-04-05,232823,234613,236403,238193,240149
+calHome,Beranda,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → calCare | Riwayat odometer → calLog,SC-04-01,232843,234633,236423,238216,240172
+calCare,Perawatan,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → calTrip | Riwayat odometer → calLog,SC-04-01,232864,234654,236444,238239,240195
+calTrip,Perjalanan,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → calGarage | Riwayat odometer → calLog,SC-04-01,232885,234675,236465,238262,240218
+calGarage,Garasi,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → calNotif | Riwayat odometer → calLog,SC-04-01,232906,234696,236486,238285,240241
+calNotif,Pengingat,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → calHome | Riwayat odometer → calLog,SC-04-01,232927,234717,236507,238308,240264
+calLog,Riwayat odometer,NMAX 155 · B 3128 RKA,standard,,Beranda → calHome,SC-04-01,232948,234738,236528,238331,240287
+bad0,Perbarui odometer,NMAX 155 · B 3128 RKA,standard,home,Perbaiki angka → odo | Batal → home,SC-04-02,233020,234810,236600,238405,240361
+bad1,Perbarui odometer,NMAX 155 · B 3128 RKA,standard,home,Perbaiki angka → odo | Batal → home,SC-04-02,233038,234828,236618,238426,240382
+bad2,Perbarui odometer,NMAX 155 · B 3128 RKA,standard,home,Perbaiki angka → odo | Batal → home,SC-04-02,233056,234846,236636,238447,240403
+bad3,Perbarui odometer,NMAX 155 · B 3128 RKA,standard,home,Perbaiki angka → odo | Batal → home,SC-04-02,233074,234864,236654,238468,240424
+low,Pembacaan lebih rendah,Periksa penyebabnya sebelum mengubah riwayat.,standard,,Koreksi salah input → correct | Speedometer diganti → meter | Batal → unchanged,SC-04-03 SC-04-04,233092,234882,236672,238489,240445
+unchanged,Odometer,NMAX 155 · B 3128 RKA,standard,,Perbarui → low,SC-04-03 SC-04-04,233109,234899,236689,238508,240464
+correct,Koreksi odometer,NMAX 155 · B 3128 RKA,standard,low,Konfirmasi koreksi → corrected | Batal → unchanged,SC-04-03,233119,234909,236699,238520,240476
+corrected,Riwayat koreksi,NMAX 155 · B 3128 RKA,standard,,Lihat jadwal → correctCare,SC-04-03,233142,234932,236722,238546,240502
+correctCare,Perawatan,NMAX 155 · B 3128 RKA,standard,,Riwayat → corrected,SC-04-03,233225,235015,236805,238631,240587
+meter,Speedometer baru,Kamu perlu memastikan pembacaan kedua meter sebelum menyimpan.,standard,low,Konfirmasi meter → meterok | Batal → unchanged,SC-04-04,233241,235031,236821,238649,240605
+meterok,Riwayat meter,NMAX 155 · B 3128 RKA,standard,,Detail → meterdetail,SC-04-04,233264,235054,236844,238675,240631
+meterdetail,Detail penggantian,NMAX 155 · B 3128 RKA,standard,,Kembali → meterok,SC-04-04,233280,235070,236860,238693,240649
+first,Pembacaan pertama,Motor harian,standard,privateok,Simpan acuan → firstok,SC-04-05,233296,235086,236876,238711,240667
+firstok,Acuan tersimpan,Motor harian,standard,,Detail → initial,SC-04-05,233311,235101,236891,238729,240685
+initial,Motor harian,Data pribadi,standard,,Riwayat → firstok,SC-04-05,233324,235114,236904,238744,240700
+large,Periksa selisih,Pastikan angka yang tertera pada speedometer sudah benar.,standard,,Perbaiki angka → odo | Angka sudah benar → largeok,SC-04-05,233337,235127,236917,238759,240715
+largeok,Odometer tersimpan,NMAX 155 · B 3128 RKA,standard,,Lihat riwayat → largeHist,SC-04-05,233419,235209,236999,238843,240799
+largeHist,Riwayat odometer,NMAX 155 · B 3128 RKA,standard,,Kembali → largeok,,233432,235222,237012,238858,240814
+care,Perawatan,NMAX 155 · B 3128 RKA,choices,home,Oli · Terlewat 150 km → oil | Filter · 800 km lagi → filter | Rem · 5 hari lagi → brake | Filter prioritas → priority | Tambah komponen → add | Catat servis → service,SC-05-06 SC-08-01 SC-08-03 SC-09-01 SC-09-02,233445,235235,237025,238873,240829
+priority,Perlu perhatian,NMAX 155 · B 3128 RKA,standard,care,Detail oli → oil | Lihat rem → brake | Reset filter → care,SC-05-06 SC-09-03,233473,235263,237053,238904,240860
+oil,Oli mesin,NMAX 155 · B 3128 RKA,standard,care,Catat servis → service | Ubah interval → days | Pengingat → notice,SC-05-07 SC-05-10,233492,235282,237072,238926,240882
+brake,Rem depan,NMAX 155 · B 3128 RKA,standard,care,Catat pemeriksaan → checkBrake,SC-05-06,233514,235304,237094,238951,240907
+checkBrake,Periksa rem,NMAX 155 · B 3128 RKA,standard,brake,Catat hasil → brakeok,,233526,235316,237106,238966,240922
+brakeok,Pemeriksaan dicatat,NMAX 155 · B 3128 RKA,standard,,Lihat hasil → brakeResult,,233541,235331,237121,238984,240940
+brakeResult,Riwayat rem,NMAX 155 · B 3128 RKA,standard,,Kembali → brakeok,,233615,235405,237195,239060,241016
+filter,Filter udara,NMAX 155 · B 3128 RKA,standard,care,Ganti filter → single | Bersihkan filter → clean,SC-05-05,233625,235415,237205,239072,241028
+single,Ganti filter,Jadwal bersihkan tetap.,standard,filter,Simpan servis → singleok,SC-05-05,233642,235432,237222,239092,241048
+singleok,Filter udara,NMAX 155 · B 3128 RKA,standard,,Riwayat → singlehist,SC-05-05,233661,235451,237241,239114,241070
+singlehist,Riwayat filter,NMAX 155 · B 3128 RKA,standard,,Lihat jadwal → singleok,,233677,235467,237257,239132,241088
+both,Ganti filter,Aturan komponen juga mengatur ulang jadwal bersihkan.,standard,filter,Simpan servis → bothok,SC-05-05,233693,235483,237273,239150,241106
+bothok,Filter udara,NMAX 155 · B 3128 RKA,standard,,Riwayat → bothhist,SC-05-05,233712,235502,237292,239172,241128
+bothhist,Riwayat filter,NMAX 155 · B 3128 RKA,standard,,Lihat jadwal → bothok,,233728,235518,237308,239190,241146
+clean,Bersihkan filter,Jadwal ganti tetap.,standard,filter,Simpan servis → cleanok,SC-05-05,233808,235598,237388,239272,241228
+cleanok,Filter udara,NMAX 155 · B 3128 RKA,standard,,Riwayat → cleanhist,SC-05-05,233827,235617,237407,239294,241250
+cleanhist,Riwayat filter,NMAX 155 · B 3128 RKA,standard,,Lihat jadwal → cleanok,,233843,235633,237423,239312,241268
+service,Catat servis,NMAX 155 · B 3128 RKA,standard,care,Tambah tindakan → action | Tinjau servis → reviewSvc | Tambah komponen → add,SC-05-06 SC-08-02 SC-09-01,233859,235649,237439,239330,241286
+action,Pilih tindakan,Filter udara,choices,service,Bersihkan → multi | Ganti → multiG | Tambah komponen → add,SC-05-06 SC-09-01,233885,235675,237465,239359,241315
+add,Tambah komponen,NMAX 155 · B 3128 RKA,standard,care,Tambahkan → newPart,SC-05-06,233901,235691,237481,239378,241334
+newPart,Lampu depan,NMAX 155 · B 3128 RKA,standard,add,Catat bersama oli → multiL,SC-05-06,233919,235709,237499,239399,241355
+multi,Tinjau servis,NMAX 155 · B 3128 RKA,standard,service,Simpan servis → multiok | Ubah tindakan → action,SC-05-06 SC-09-01 SC-09-02 SC-09-08,233937,235727,237517,239420,241376
+multiok,Riwayat servis,28 Des 2026 · Satu kunjungan,standard,,Detail kunjungan → multidetail,SC-05-06 SC-09-01,234028,235818,237608,239514,241470
+multidetail,Detail servis,NMAX 155 · B 3128 RKA,standard,,Riwayat → multiok,SC-05-06,234047,235837,237627,239535,241491
+multiG,Tinjau servis,NMAX 155 · B 3128 RKA,standard,service,Simpan servis → multiGok | Ubah tindakan → action,SC-05-06,234069,235859,237649,239559,241515
+multiGok,Riwayat servis,28 Des 2026 · Satu kunjungan,standard,,Detail kunjungan → multiGdetail,SC-05-06,234096,235886,237676,239589,241545
+multiGdetail,Detail servis,NMAX 155 · B 3128 RKA,standard,,Riwayat → multiGok,,234115,235905,237695,239610,241566
+multiL,Tinjau servis,NMAX 155 · B 3128 RKA,standard,service,Simpan servis → multiLok | Ubah tindakan → action,SC-05-06,234137,235927,237717,239634,241590
+multiLok,Riwayat servis,28 Des 2026 · Satu kunjungan,standard,,Detail kunjungan → multiLdetail,SC-05-06,234164,235954,237744,239664,241620
+multiLdetail,Detail servis,NMAX 155 · B 3128 RKA,standard,,Riwayat → multiLok,,234183,235973,237763,239685,241641
+reviewSvc,Tinjau servis,NMAX 155 · B 3128 RKA,standard,service,Simpan servis → reviewSvcok | Ubah tindakan → action,SC-08-07 SC-09-02 SC-09-06,234269,236059,237849,239773,241729
+reviewSvcok,Riwayat servis,28 Des 2026 · Satu kunjungan,standard,,Detail kunjungan → reviewSvcdetail,,234293,236083,237873,239800,241756
+reviewSvcdetail,Detail servis,NMAX 155 · B 3128 RKA,standard,,Riwayat → reviewSvcok,,234309,236099,237889,239818,241774
+days,Ubah interval,Oli terakhir diganti 12 Nov 2026.,standard,oil,Simpan interval → daysok,SC-05-07,234328,236118,237908,239839,241795
+daysok,Oli mesin,NMAX 155 · B 3128 RKA,standard,,Lihat pengingat → daysN | Kembali ke preset → resetPreset,SC-05-07,234343,236133,237923,239857,241813
+daysN,Pengingat,NMAX 155 · B 3128 RKA,standard,,Detail oli → daysok,SC-05-07,234358,236148,237938,239874,241830
+resetPreset,Gunakan preset?,Interval kustom oli akan diganti.,dialog,oil,Gunakan preset → presetDone,SC-02-08 SC-05-07,234371,236161,237951,239889,241845
+presetDone,Oli mesin,NMAX 155 · B 3128 RKA,standard,,Lihat pengingat → presetN,SC-02-08 SC-05-07,234387,236177,237967,239908,241864
+presetN,Pengingat,NMAX 155 · B 3128 RKA,standard,,Detail oli → presetDone,SC-05-07,234464,236254,238044,239987,241943
+partial,Jadwal sebagian,Batas yang tersedia tetap berlaku.,standard,,Lihat batas jarak → partialKm,SC-05-08,234477,236267,238057,240002,241958
+partialKm,Jarak diketahui,NMAX 155 · B 3128 RKA,standard,,Lihat batas waktu → partial,SC-05-08,234497,236287,238077,240024,241980
+old,Tambah servis lama,NMAX 155 · B 3128 RKA,standard,oil,Simpan riwayat → oldok,SC-05-10,234516,236306,238096,240045,242001
+oldok,Riwayat oli,Jadwal tetap dari servis terbaru.,standard,,Detail oli → oil,SC-05-10 SC-08-02,234534,236324,238114,240066,242022
+dateConflict,Tinjau tanggal,Pembacaan Oktober lebih tinggi daripada catatan November.,standard,,Koreksi angka → old | Batal → oil,SC-05-10,234550,236340,238130,240084,242040
+trip,Perjalanan,NMAX 155 · B 3128 RKA,standard,home,Hitung rute → route | Rekam GPS → ready | Catat manual → manual | Ringkasan 7 hari → chart,SC-06-02 SC-06-04 SC-06-05 SC-06-06 SC-06-09 SC-06-15 SC-08-01 SC-08-03 SC-09-01 SC-09-03,242105,243671,245237,246803,248525
+route,Hitung rute,Estimasi rute motor,standard,trip,Cari rute → routes | Gunakan pin → pin | Jarak manual → manual,SC-06-02 SC-06-03 SC-06-12,242123,243689,245255,246824,248546
+routes,Pilih rute,Google Maps · Motor,standard,route,Tinjau rute → googleRoute | Ubah tujuan → route,SC-06-02 SC-06-03,242161,243727,245293,246865,248587
+pin,Tentukan titik,Alamat tidak ditemukan. Gunakan pin atau lokasi perangkat.,standard,route,Gunakan pin → routes | Lokasi saat ini → ask | Catat manual → manual,SC-06-03,242175,243741,245307,246882,248604
+ask,Gunakan lokasi?,Lokasi diperlukan untuk mengisi titik awal.,standard,pin,Izinkan → routes | Tolak → denied | Batal → route,SC-06-03,242191,243757,245323,246901,248623
+denied,Lokasi tidak diizinkan,Aktifkan izin lokasi di browser untuk menggunakan GPS. Kamu tetap bisa mencatat jarak.,standard,trip,Periksa izin → ask | Catat tanpa GPS → manual | Batal → trip,SC-06-03 SC-06-05 SC-09-03,242204,243770,245336,246917,248639
+fallback,Rute utama gagal,Google Maps belum merespons.,standard,route,Coba Geoapify → geoRoute | Catat manual → manual,SC-06-11,242217,243783,245349,246933,248655
+noRoute,Rute tidak tersedia,Google Maps dan Geoapify belum menemukan rute motor.,standard,trip,Catat manual → manual | Gunakan GPS → ready | Coba lagi → route,SC-06-03 SC-06-12,242234,243800,245366,246953,248675
+googleRoute,Estimasi rute,Google Maps · Motor,standard,route,Simpan perjalanan → googleRouteok | Ubah rute → route,SC-06-02,242253,243819,245385,246975,248697
+googleRouteok,Perjalanan tersimpan,Estimasi rute · Google Maps,standard,,Lihat riwayat → googleRoutehist,SC-06-02,242273,243839,245405,246998,248720
+googleRoutehist,Riwayat perjalanan,Google Maps · Motor,standard,,Kembali → googleRouteok,SC-06-02,242353,243919,245485,247080,248802
+geoRoute,Estimasi rute,Geoapify · Motor,standard,route,Simpan perjalanan → geoRouteok | Ubah rute → route,SC-06-11,242366,243932,245498,247095,248817
+geoRouteok,Perjalanan tersimpan,Estimasi rute · Geoapify,standard,,Lihat riwayat → geoRoutehist,SC-06-11,242386,243952,245518,247118,248840
+geoRoutehist,Riwayat perjalanan,Geoapify · Motor,standard,,Kembali → geoRouteok,,242402,243968,245534,247136,248858
+manual,Jarak manual,NMAX 155 · B 3128 RKA,check,trip,Sudah masuk odometer → inc | Tinjau perjalanan → manualreview,SC-06-03 SC-06-04 SC-06-05 SC-06-09 SC-06-12 SC-09-01 SC-09-03,242415,243981,245547,247151,248873
+manualreview,Tinjau perjalanan,Manual · Rumah – Tebet,standard,manual,Simpan perjalanan → manualok,SC-06-04 SC-09-01,242435,244001,245567,247174,248896
+manualok,Perjalanan tersimpan,Manual · Rumah – Tebet,standard,,Lihat riwayat → manualhist,SC-06-04 SC-09-01,242453,244019,245585,247195,248917
+manualhist,Riwayat perjalanan,NMAX 155 · B 3128 RKA,standard,,Kembali → manualok,,242466,244032,245598,247210,248932
+inc,Jarak manual,NMAX 155 · B 3128 RKA,checked,trip,Sudah masuk odometer → manual | Tinjau perjalanan → increview,SC-06-04,242543,244109,245675,247289,249011
+increview,Tinjau perjalanan,Manual · Rumah – Tebet,standard,inc,Simpan perjalanan → incok,SC-06-04,242563,244129,245695,247312,249034
+incok,Perjalanan tersimpan,Manual · Rumah – Tebet,standard,,Lihat riwayat → inchist,SC-06-04,242581,244147,245713,247333,249055
+inchist,Riwayat perjalanan,NMAX 155 · B 3128 RKA,standard,,Kembali → incok,,242594,244160,245726,247348,249070
+negative,Jarak manual,NMAX 155 · B 3128 RKA,standard,trip,Perbaiki jarak → manual,SC-06-04,242607,244173,245739,247363,249085
+blank,Jarak manual,NMAX 155 · B 3128 RKA,standard,trip,Perbaiki jarak → manual,SC-06-04,242620,244186,245752,247379,249101
+ready,Rekam GPS,Tujuan boleh kosong. Perekaman bisa terputus saat layar terkunci.,standard,trip,Mulai rekaman → active | Simpan jejak juga → traceOn,SC-06-03 SC-06-12 SC-06-15 SC-09-01 SC-10-04,242633,244199,245765,247395,249117
+traceOn,Simpan jejak GPS?,Rute perjalanan akan ikut tersimpan pada akun ini.,standard,ready,Setuju dan mulai → traceRun | Batal → ready,SC-06-15,242647,244213,245779,247412,249134
+traceRun,Merekam,NMAX 155 · B 3128 RKA,standard,,Selesai → traceReview | Jeda → tracePause | Batalkan → cancel,SC-06-15,242725,244291,245857,247493,249215
+tracePause,Dijeda,NMAX 155 · B 3128 RKA,standard,,Lanjutkan → traceRun | Selesai → traceReview | Batalkan → cancel,,242745,244311,245877,247515,249237
+traceReview,Tinjau perjalanan,NMAX 155 · B 3128 RKA,standard,traceRun,Simpan → traceOk,SC-06-15,242765,244331,245897,247537,249259
+traceOk,Tersimpan,NMAX 155 · B 3128 RKA,standard,,Detail → traceDetail,SC-06-15,242780,244346,245912,247555,249277
+traceDetail,Detail GPS,NMAX 155 · B 3128 RKA,standard,,Kembali → traceOk,,242793,244359,245925,247570,249292
+active,Merekam,Gunakan kontrol setelah berhenti.,tracking,,Jeda → pause | Selesai → gpsReview | Batalkan rekaman → cancel,SC-06-06 SC-06-15 SC-06-16 SC-09-01 SC-10-04,242806,244372,245938,247585,249307
+pause,Dijeda,Jarak dan durasi aktif tidak bertambah selama jeda.,tracking,,Lanjutkan → resumeGPS | Selesai → gpsReview | Batalkan rekaman → cancel,SC-06-06 SC-06-16 SC-09-01,242829,244395,245961,247610,249332
+resumeGPS,Merekam,Segmen baru dimulai. Jarak selama jeda dikecualikan.,tracking,,Jeda → pause | Selesai → gpsReview | Batalkan rekaman → cancel,SC-06-06 SC-06-16 SC-09-01,242852,244418,245984,247635,249357
+cancel,Buang rekaman?,Odometer tidak akan berubah.,dialog,pause,Kembali ke rekaman → pause | Buang rekaman → trip,SC-06-06,242939,244505,246071,247724,249446
+gpsReview,Tinjau perjalanan,NMAX 155 · B 3128 RKA,standard,pause,Simpan perjalanan → chartAfter,SC-06-06 SC-06-15 SC-06-16 SC-09-01 SC-10-04,242954,244520,246086,247742,249464
+revoked,Izin lokasi dicabut,Rekaman terhenti. Draf terakhir masih tersedia di perangkat ini.,standard,,Tinjau draf → gap | Periksa izin → ask,SC-06-05,242975,244541,246107,247766,249488
+drift,Akurasi rendah,Titik yang melonjak tidak dihitung. Tunggu sinyal membaik atau tinjau jarak.,standard,,Tinjau → gap | Lanjut saat stabil → recover,SC-06-07,242990,244556,246122,247783,249505
+recover,Segmen baru,Lokasi sudah tersedia. Bagian yang terlewat tidak disambung otomatis.,standard,,Selesai → gap | Jeda → interrupted,SC-06-07 SC-06-09,243005,244571,246137,247800,249522
+gap,GPS tidak lengkap,Sebagian jarak tidak terekam. Pilih satu cara untuk melengkapi perjalanan.,standard,,Pakai jarak terekam → recorded | Tambah estimasi → estimate | Ganti total → manualTotal,SC-06-05 SC-06-07 SC-06-08 SC-06-09 SC-06-10,243017,244583,246149,247814,249536
+recorded,Tinjau jarak,Hanya bagian terekam.,standard,gap,Simpan → recordedok,SC-06-07 SC-06-08 SC-06-10,243031,244597,246163,247830,249552
+recordedok,Perjalanan tersimpan,GPS tidak lengkap,standard,,Lihat detail → recordeddetail,SC-06-08 SC-06-10,243049,244615,246181,247851,249573
+recordeddetail,Detail perjalanan,GPS tidak lengkap,standard,,Kembali → recordedok,,243126,244692,246258,247930,249652
+estimate,Tinjau jarak,"8,4 km terekam ditambah estimasi 4 km.",standard,gap,Simpan → estimateok,SC-06-08,243139,244705,246271,247945,249667
+estimateok,Perjalanan tersimpan,GPS + estimasi,standard,,Lihat detail → estimatedetail,SC-06-08,243157,244723,246289,247966,249688
+estimatedetail,Detail perjalanan,GPS + estimasi,standard,,Kembali → estimateok,,243170,244736,246302,247981,249703
+manualTotal,Tinjau jarak,Total manual menggantikan seluruh jarak terekam.,standard,gap,Simpan → manualTotalok,SC-06-06 SC-06-08,243183,244749,246315,247996,249718
+manualTotalok,Perjalanan tersimpan,Koreksi manual,standard,,Lihat detail → manualTotaldetail,SC-06-06 SC-06-08,243201,244767,246333,248017,249739
+manualTotaldetail,Detail perjalanan,Koreksi manual,standard,,Kembali → manualTotalok,,243214,244780,246346,248032,249754
+interrupted,Perekaman terputus,Layar terkunci atau tab tidak aktif. Tinjau bagian yang terlewat.,standard,,Tinjau draf → gap | Lanjut saat siap → recover | Buang draf → discard,SC-06-09 SC-06-15,243227,244793,246359,248047,249769
+discard,Buang draf?,"Draf perjalanan 8,4 km akan dihapus dari perangkat ini.",dialog,interrupted,Batal → interrupted | Buang draf → trip,SC-06-09 SC-06-15,243305,244871,246437,248127,249849
+lost,Draf tidak tersedia,Rekaman tidak ditemukan di perangkat ini. Odometer tidak berubah.,standard,,Catat manual → manual | Kembali → trip,SC-06-09,243317,244883,246449,248142,249864
+offlineGPS,Merekam,Offline. Peta tidak tersedia. GPS masih menerima lokasi.,banner,,Tinjau draf → gap | Tunggu jaringan → reconnected,SC-06-10,243326,244892,246458,248153,249875
+reconnected,Terhubung kembali,Draf ini belum dikirim.,standard,,Tinjau sebelum simpan → gap | Buang draf → discard,SC-06-10 SC-08-04 SC-09-05,243342,244908,246474,248171,249893
+wrongVehicle,Periksa motor,Draf akan tetap dicatat untuk NMAX.,standard,,Simpan ke NMAX → rightVehicle | Nanti saja → cbr,SC-06-14,243357,244923,246489,248188,249910
+rightVehicle,Perjalanan NMAX,Motor aktif tetap CBR250RR.,standard,,Lihat detail → vehicleResult,SC-06-14,243375,244941,246507,248208,249930
+vehicleResult,Riwayat NMAX,NMAX 155 · B 3128 RKA,standard,,Kembali → rightVehicle,SC-06-14,243388,244954,246520,248223,249945
+logout,Keluar dari akun?,Draf lokasi hanya tersedia untuk akun ini di perangkat ini. Draf tidak dikirim saat keluar.,dialog,profile,Keluar → login | Batal → profile,SC-06-15,243401,244967,246533,248238,249960
+chart,7 hari terakhir,NMAX 155 · B 3128 RKA,chart,trip,Lihat tabel → table | Catat GPS → ready,SC-09-07 SC-10-04,243477,245043,246609,248317,250039
+chartAfter,7 hari terakhir,NMAX 155 · B 3128 RKA,chart,summary,Lihat tabel → tableAfter,SC-06-15 SC-09-07 SC-10-04,243511,245077,246643,248354,250076
+summary,Perjalanan,NMAX 155 · B 3128 RKA,standard,,Ringkasan → chartAfter,SC-06-15,243549,245115,246681,248395,250117
+table,Jarak per hari,22–28 Desember 2026,standard,chart,Lihat grafik → chart,SC-09-07 SC-10-04,243565,245131,246697,248413,250135
+tableAfter,Jarak per hari,22–28 Desember 2026,standard,chartAfter,Lihat grafik → chartAfter,SC-09-07 SC-10-04,243598,245164,246730,248449,250171
+notice,Ganti oli mesin,NMAX 155 · B 3128 RKA,standard,oil,Ubah pemberitahuan → lead | Tunda sampai besok → snooze,SC-07-02 SC-07-03,250247,251355,252463,253571,254790
+lead,Waktu pengingat,Jadwal servis tetap sama.,standard,notice,Simpan → leadok,SC-07-02,250267,251375,252483,253594,254813
+leadok,Pengingat oli,NMAX 155 · B 3128 RKA,standard,,Lihat jadwal → leadD,SC-07-02,250285,251393,252501,253615,254834
+leadD,Oli mesin,NMAX 155 · B 3128 RKA,standard,,Kembali → leadok,SC-07-02,250325,251433,252541,253657,254876
+lead0,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250338,251446,252554,253672,254891
+lead1,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250357,251465,252573,253693,254912
+lead2,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250376,251484,252592,253714,254933
+lead3,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250395,251503,252611,253735,254954
+lead4,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250414,251522,252630,253756,254975
+lead5,Pengingat oli,Pemberitahuan 300 km atau 7 hari sebelumnya.,standard,,Detail → notice,SC-07-02,250433,251541,252649,253777,254996
+snooze,Pengingat ditunda,Pemberitahuan berikutnya 29 Des 2026.,standard,,Beranda → snoozeHome,SC-07-03,250452,251560,252668,253798,255017
+snoozeHome,Beranda,NMAX 155 · B 3128 RKA,standard,,Detail oli → snoozeOil,SC-07-03,250529,251637,252745,253877,255096
+snoozeOil,Oli mesin,NMAX 155 · B 3128 RKA,standard,,Beranda → snoozeHome,SC-07-03,250545,251653,252761,253895,255114
+all,Semua pengingat,Semua motor · 2 belum dibaca,standard,switch,Belum dibaca → unread | Pilih motor → switch,SC-03-01 SC-07-05 SC-07-06 SC-08-01,250561,251669,252777,253913,255132
+unread,Belum dibaca,Semua motor,standard,,Hanya CBR250RR → onlyCBR | Semua motor → all,SC-07-05,250581,251689,252797,253936,255155
+onlyCBR,Belum dibaca,CBR250RR · B 6192 RKA,standard,unread,Tandai dibaca → read,SC-07-05,250596,251704,252812,253953,255172
+read,Belum dibaca,CBR250RR · B 6192 RKA,standard,,Semua status → readCBR | Reset filter → allRead,SC-07-05,250608,251716,252824,253968,255187
+readCBR,Semua status,CBR250RR · B 6192 RKA,standard,,Semua motor → allRead,SC-07-05,250618,251726,252834,253980,255199
+allRead,Semua pengingat,Semua motor · 1 belum dibaca,standard,,Lihat CBR250RR → readCBR,SC-07-05,250631,251739,252847,253995,255214
+push,Notifikasi browser,Izin ditolak. Pengingat tetap tersedia di Motiva.,standard,,Buka pengingat → all | Atur izin → pushHelp,SC-07-06,250711,251819,252927,254077,255296
+pushHelp,Izin browser,Buka pengaturan situs untuk mengizinkan notifikasi.,standard,,Kembali → push,,250720,251828,252936,254088,255307
+noPush,Pengingat,Offline. Belum ada data tersimpan di perangkat ini.,banner,,Coba lagi → all,SC-07-06,250727,251835,252943,254097,255316
+stalePush,Pengingat,Offline · Terakhir diperbarui 08.15 WIB,banner,,Perbarui → all,SC-07-06,250735,251843,252951,254107,255326
+loadhome,Beranda,Memuat data…,skeleton,,Lihat hasil → home,SC-08-01,250746,251854,252962,254120,255339
+refreshhome,Beranda,Memperbarui data…,standard,,Lihat hasil → home,SC-08-01,250759,251867,252975,254135,255354
+loadcare,Perawatan,Memuat data…,skeleton,,Lihat hasil → care,SC-08-01,250770,251878,252986,254148,255367
+refreshcare,Perawatan,Memperbarui data…,standard,,Lihat hasil → care,SC-08-01,250783,251891,252999,254163,255382
+loadgarage,Garasi,Memuat data…,skeleton,,Lihat hasil → garage,SC-08-01,250858,251966,253074,254240,255459
+refreshgarage,Garasi,Memperbarui data…,standard,,Lihat hasil → garage,SC-08-01,250871,251979,253087,254255,255474
+loadtrip,Perjalanan,Memuat data…,skeleton,,Lihat hasil → trip,SC-08-01,250882,251990,253098,254268,255487
+refreshtrip,Perjalanan,Memperbarui data…,standard,,Lihat hasil → trip,SC-08-01,250895,252003,253111,254283,255502
+loadall,Pengingat,Memuat data…,skeleton,,Lihat hasil → all,SC-08-01,250906,252014,253122,254296,255515
+refreshall,Pengingat,Memperbarui data…,standard,,Lihat hasil → all,SC-08-01,250919,252027,253135,254311,255530
+loadprofile,Profil,Memuat data…,skeleton,,Lihat hasil → profile,SC-08-01,250930,252038,253146,254324,255543
+refreshprofile,Profil,Memperbarui data…,standard,,Lihat hasil → profile,SC-08-01,250943,252051,253159,254339,255558
+loadingAuth,Masuk,Memeriksa akun…,standard,,Lihat hasil → home,SC-08-01,251018,252126,253234,254416,255635
+noResults,Tidak ada hasil,Tidak ada riwayat yang cocok dengan filter ini.,standard,,Reset filter → oldok,SC-08-02,251026,252134,253242,254426,255645
+emptySvc,Belum ada servis,Mulai dari tindakan terakhir yang kamu ingat.,standard,,Catat servis → service,SC-08-02,251036,252144,253252,254438,255657
+failedPanel,Beranda,NMAX 155 · B 3128 RKA,standard,,Coba lagi → panelok | Perawatan → care,SC-08-03,251043,252151,253259,254447,255666
+panelok,Beranda,NMAX 155 · B 3128 RKA,standard,,Lihat perjalanan → trip,SC-08-03,251060,252168,253276,254466,255685
+stale,Beranda,Offline · Terakhir diperbarui 08.15 WIB,banner,,Sambungkan kembali → reconnected,SC-08-04 SC-09-05,251077,252185,253293,254485,255704
+noCache,Beranda,Offline. Sambungkan perangkat untuk memuat data pertama kali.,banner,,Coba lagi → home,SC-08-04,251091,252199,253307,254501,255720
+invalidSvc,Catat servis,NMAX 155 · B 3128 RKA,focus,care,Perbaiki → retrySvc,SC-08-05 SC-08-09 SC-09-05 SC-09-06,251099,252207,253315,254511,255730
+retrySvc,Catat servis,NMAX 155 · B 3128 RKA,standard,care,Simpan servis → failedSvc,SC-08-05 SC-08-09 SC-09-05 SC-09-06,251181,252289,253397,254596,255815
+failedSvc,Servis belum tersimpan,Koneksi terputus. Periksa status sebelum mengirim ulang.,banner,,Periksa status → retryConfirmed,SC-08-05 SC-08-09,251199,252307,253415,254617,255836
+retryConfirmed,Tidak ada transaksi,Kamu bisa mengirim lagi catatan yang sama.,standard,care,Kirim ulang → toast,SC-08-05 SC-08-09,251213,252321,253429,254633,255852
+toast,Riwayat servis,NMAX 155 · B 3128 RKA,toast,,Lihat detail → reviewSvcdetail,SC-08-05 SC-08-09,251228,252336,253444,254651,255870
+expiredSession,Sesi berakhir,Masuk kembali dengan akun yang sama untuk membuka draf.,standard,,Masuk kembali → reauthDraft | Batal → login,SC-08-07,251243,252351,253459,254668,255887
+reauthDraft,Masuk kembali,raka@contoh.id,standard,login,Masuk → recovered | Ganti akun → login,SC-08-07,251253,252361,253469,254680,255899
+reauthFail,Gagal masuk,Periksa kembali akunmu. Draf belum dikirim.,standard,,Coba lagi → reauthDraft | Batal → login,SC-08-07,251267,252375,253483,254697,255916
+recovered,Draf dipulihkan,raka@contoh.id,standard,care,Tinjau → reviewSvc,SC-08-07,251276,252384,253492,254708,255927
+theme,Tampilan,Pilih tema untuk seluruh Motiva.,choices,profile,Terang → home | Gelap → darkHome | Ikuti sistem → system,SC-09-04 SC-09-05 SC-10-05 SC-10-06,256009,256606,257203,257800,258460
+system,Ikuti sistem,Tema mengikuti pengaturan perangkat.,standard,theme,Lihat Beranda → home | Pratinjau gelap → darkHome,SC-09-04,256028,256625,257222,257822,258482
+darkHome,Beranda,NMAX 155 · B 3128 RKA,dark,theme,Perawatan → darkCare | Garasi → darkGarage | Perjalanan → darkTrip | Pengingat → darkAll | Profil → darkProfile,SC-09-04 SC-09-05 SC-10-06,256045,256642,257239,257842,258502
+darkCare,Perawatan,NMAX 155 · B 3128 RKA,dark,darkHome,Catat servis → darkService,SC-09-04 SC-09-05,256069,256666,257263,257869,258529
+darkService,Catat servis,NMAX 155 · B 3128 RKA,dark,darkHome,Tinjau → darkReview,SC-09-04 SC-09-05,256085,256682,257279,257888,258548
+darkReview,Tinjau servis,NMAX 155 · B 3128 RKA,dark,darkHome,Batal → darkCare,SC-09-04,256101,256698,257295,257907,258567
+darkTrip,Perjalanan,NMAX 155 · B 3128 RKA,dark,darkHome,Rekam GPS → darkReady | Ringkasan → darkChart,SC-09-04,256117,256714,257311,257926,258586
+darkReady,Rekam GPS,NMAX 155 · B 3128 RKA,dark,darkHome,Mulai → darkActive,SC-09-04,256132,256729,257326,257944,258604
+darkActive,Merekam,NMAX 155 · B 3128 RKA,dark,darkHome,Jeda → darkPause | Selesai → darkEnd | Batalkan → darkCancel,SC-09-04,256212,256809,257406,258027,258687
+darkPause,Dijeda,NMAX 155 · B 3128 RKA,dark,darkHome,Lanjut → darkActive | Selesai → darkEnd | Batalkan → darkCancel,SC-09-04,256232,256829,257426,258050,258710
+darkEnd,Tinjau GPS,NMAX 155 · B 3128 RKA,dark,darkHome,Kembali → darkPause,,256252,256849,257446,258073,258733
+darkCancel,Buang rekaman?,NMAX 155 · B 3128 RKA,dark,darkHome,Batal → darkPause | Buang → darkTrip,,256265,256862,257459,258089,258749
+darkGarage,Garasi,NMAX 155 · B 3128 RKA,dark,darkHome,Pengingat → darkAll,SC-09-04,256280,256877,257474,258107,258767
+darkAll,Pengingat,NMAX 155 · B 3128 RKA,dark,darkHome,Perawatan → darkCare,SC-09-04,256299,256896,257493,258129,258789
+darkProfile,Profil,Raka Pratama,dark,darkHome,Ubah tema → theme | Beranda → darkHome,SC-09-04,256315,256912,257509,258148,258808
+darkChart,7 hari terakhir,NMAX 155 · B 3128 RKA,darkchart,darkHome,Perjalanan → darkTrip,,256330,256927,257524,258166,258826
+compact,Riwayat servis,NMAX 155 · B 3128 RKA,compact,care,Filter → priority | Kembali → care,SC-09-03 SC-09-08 SC-10-06,256427,257024,257621,258266,258926
+focus,Catat servis,NMAX 155 · B 3128 RKA,focus,care,Tinjau → reviewSvc | Batal → care,SC-09-02 SC-09-06 SC-10-06,256442,257039,257636,258284,258944
+long,Detail motor,Yamaha NMAX 155 Connected Special Edition · Motor antar jemput keluarga,standard,,Riwayat → compact,SC-09-08,256458,257055,257652,258303,258963
+scroll,Catat servis,NMAX 155 · B 3128 RKA,focus,care,Tinjau servis → multi | Batal → care,SC-09-02 SC-09-08,256472,257069,257666,258319,258979
+access,Aksesibilitas,Kontrak interaksi,standard,,Lihat fokus → focus | Lihat dialog → delete | Lihat tabel → table,SC-09-06 SC-09-07 SC-10-05 SC-10-06,256501,257098,257695,258351,259011
+handoff,Acuan implementasi,Wave 2 · Kontrak perilaku P1 dan P2,standard,,Aksesibilitas → access | Komponen ringkas → compact | Tampilan → theme | Beranda → home,SC-10-05 SC-10-06,256530,257127,257724,258382,259042
+plug,Busi,NMAX 155 · B 3128 RKA,standard,care,Catat tindakan → plugform,SC-05-06,262709,263202,263695,264188,264733
+plugform,Catat servis,Busi,standard,plug,Simpan servis → plugok,SC-05-06,262724,263217,263710,264206,264751
+plugok,Tindakan dicatat,Busi,standard,,Lihat catatan → pluglog,SC-05-06,262758,263251,263744,264243,264788
+pluglog,Detail servis,Busi,standard,,Kembali → plugok,,262774,263267,263760,264261,264806
+belt,V-belt,NMAX 155 · B 3128 RKA,standard,care,Catat tindakan → beltform,SC-05-06,262787,263280,263773,264276,264821
+beltform,Catat servis,V-belt,standard,belt,Simpan servis → beltok,SC-05-06,262802,263295,263788,264294,264839
+beltok,Tindakan dicatat,V-belt,standard,,Lihat catatan → beltlog,SC-05-06,262820,263313,263806,264315,264860
+beltlog,Detail servis,V-belt,standard,,Kembali → beltok,,262836,263329,263822,264333,264878
+battery,Aki,NMAX 155 · B 3128 RKA,standard,care,Catat tindakan → batteryform,SC-05-06,262849,263342,263835,264348,264893
+batteryform,Catat servis,Aki,standard,battery,Simpan servis → batteryok,SC-05-06,262864,263357,263850,264366,264911
+batteryok,Tindakan dicatat,Aki,standard,,Lihat catatan → batterylog,SC-05-06,262946,263439,263932,264451,264996
+batterylog,Detail servis,Aki,standard,,Kembali → batteryok,,262962,263455,263948,264469,265014
+gpsEdit,Koreksi jarak,Total pengganti tidak dijumlahkan lagi dengan jarak GPS.,standard,gpsReview,Tinjau jarak → manualTotal | Batal → gpsReview,SC-06-06,262975,263468,263961,264484,265029
+timer24,Merekam,NMAX 155 · B 3128 RKA,standard,,Jeda → paused24 | Selesai → review24,SC-06-16,262995,263488,263981,264507,265052
+paused24,Dijeda,NMAX 155 · B 3128 RKA,standard,,Lanjut → timer24 | Selesai → review24,SC-06-16,263010,263503,263996,264524,265069
+review24,Tinjau jarak,NMAX 155 · B 3128 RKA,standard,paused24,Simpan → saved24,SC-06-16,263025,263518,264011,264541,265086
+saved24,Perjalanan tersimpan,NMAX 155 · B 3128 RKA,standard,,Detail → history24,SC-06-16,263043,263536,264029,264562,265107
+history24,Riwayat perjalanan,NMAX 155 · B 3128 RKA,standard,,Kembali → saved24,,263056,263549,264042,264577,265122
+invalidPlate,Edit identitas,Nama panggilan dan nomor polisi boleh dikosongkan.,standard,manage,Perbaiki → nickname,SC-03-04,263133,263626,264119,264656,265201
+svcAll,Semua pengingat,3 motor dipantau.,standard,,Lihat Garasi → afterokB,SC-03-02,263146,263639,264132,264672,265217
+linkMethod,Verifikasi identitas,Gunakan metode masuk yang terhubung ke akunmu.,standard,profile,Dengan Google → reauthG | Dengan kata sandi → reauthP | Batal → profile,SC-01-07,263162,263655,264148,264690,265235

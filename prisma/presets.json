@@ -1,0 +1,268 @@
+[
+  {
+    "code": "engine_oil",
+    "name": "Oli Mesin",
+    "category": "Mesin",
+    "zoneKey": "engine",
+    "defaultKmInterval": 2000,
+    "defaultDayInterval": 90,
+    "educationDesc": "Melumasi bagian mesin yang bergerak.",
+    "wearSymptoms": "Suara mesin lebih kasar atau tarikan terasa berat.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual"
+    ],
+    "displayOrder": 1
+  },
+  {
+    "code": "front_brake_pads",
+    "name": "Kampas Rem Depan",
+    "category": "Roda dan rem",
+    "zoneKey": "wheels_brakes",
+    "defaultKmInterval": 10000,
+    "defaultDayInterval": 365,
+    "educationDesc": "Membantu memperlambat roda depan melalui gesekan dengan cakram.",
+    "wearSymptoms": "Suara gesekan saat mengerem atau respons rem berubah.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 2
+  },
+  {
+    "code": "air_filter",
+    "name": "Filter Udara",
+    "category": "Pendingin dan udara",
+    "zoneKey": "cooling_intake",
+    "defaultKmInterval": 8000,
+    "defaultDayInterval": 180,
+    "educationDesc": "Menahan debu agar tidak masuk ke ruang bakar.",
+    "wearSymptoms": "Tarikan melemah atau pemakaian bahan bakar meningkat.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual"
+    ],
+    "displayOrder": 3
+  },
+  {
+    "code": "battery",
+    "name": "Aki",
+    "category": "Kelistrikan dan cairan",
+    "zoneKey": "fluids_battery",
+    "defaultKmInterval": 24000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyimpan energi untuk starter dan sistem kelistrikan.",
+    "wearSymptoms": "Starter terasa lemah atau lampu meredup.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 4
+  },
+  {
+    "code": "v_belt",
+    "name": "V-Belt",
+    "category": "Transmisi",
+    "zoneKey": "transmission",
+    "defaultKmInterval": 20000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyalurkan tenaga dari mesin melalui sistem CVT.",
+    "wearSymptoms": "Getaran saat mulai berjalan atau bunyi dari CVT.",
+    "applicableTransmissions": [
+      "matic_cvt"
+    ],
+    "displayOrder": 5
+  },
+  {
+    "code": "coolant",
+    "name": "Cairan Radiator",
+    "category": "Pendingin dan udara",
+    "zoneKey": "cooling_intake",
+    "defaultKmInterval": 12000,
+    "defaultDayInterval": 365,
+    "educationDesc": "Membantu menjaga suhu kerja mesin.",
+    "wearSymptoms": "Suhu mesin meningkat atau volume cairan turun.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "sport_manual"
+    ],
+    "displayOrder": 6
+  },
+  {
+    "code": "rear_tire",
+    "name": "Ban Belakang",
+    "category": "Roda dan rem",
+    "zoneKey": "wheels_brakes",
+    "defaultKmInterval": 16000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyalurkan tenaga dan menjaga daya cengkeram.",
+    "wearSymptoms": "Alur menipis atau permukaan ban retak.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 7
+  },
+  {
+    "code": "fuel_filter",
+    "name": "Filter Bensin",
+    "category": "Energi",
+    "zoneKey": "fuel",
+    "defaultKmInterval": 20000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyaring kotoran dari bahan bakar.",
+    "wearSymptoms": "Mesin tersendat atau sulit dinyalakan.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual"
+    ],
+    "displayOrder": 8
+  },
+  {
+    "code": "spark_plug",
+    "name": "Busi",
+    "category": "Mesin",
+    "zoneKey": "engine",
+    "defaultKmInterval": 8000,
+    "defaultDayInterval": 365,
+    "educationDesc": "Memantik campuran bahan bakar dan udara.",
+    "wearSymptoms": "Mesin sulit menyala atau putaran tidak stabil.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual"
+    ],
+    "displayOrder": 9
+  },
+  {
+    "code": "front_tire",
+    "name": "Ban Depan",
+    "category": "Roda dan rem",
+    "zoneKey": "wheels_brakes",
+    "defaultKmInterval": 18000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menjaga arah dan kontak roda depan dengan jalan.",
+    "wearSymptoms": "Alur tidak merata atau kemudi bergetar.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 10
+  },
+  {
+    "code": "brake_fluid",
+    "name": "Minyak Rem",
+    "category": "Kelistrikan dan cairan",
+    "zoneKey": "fluids_battery",
+    "defaultKmInterval": 18000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyalurkan tekanan dari tuas ke sistem rem.",
+    "wearSymptoms": "Respons tuas terasa berbeda.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 11
+  },
+  {
+    "code": "rear_brake_pads",
+    "name": "Kampas Rem Belakang",
+    "category": "Roda dan rem",
+    "zoneKey": "wheels_brakes",
+    "defaultKmInterval": 12000,
+    "defaultDayInterval": 365,
+    "educationDesc": "Membantu mengendalikan laju roda belakang.",
+    "wearSymptoms": "Daya pengereman berubah atau muncul bunyi gesekan.",
+    "applicableTransmissions": [
+      "matic_cvt",
+      "bebek_semi",
+      "sport_manual",
+      "electric"
+    ],
+    "displayOrder": 12
+  },
+  {
+    "code": "chain",
+    "name": "Rantai & Gir",
+    "category": "Transmisi",
+    "zoneKey": "transmission",
+    "defaultKmInterval": 15000,
+    "defaultDayInterval": 540,
+    "educationDesc": "Meneruskan putaran mesin ke roda belakang.",
+    "wearSymptoms": "Rantai berisik atau ketegangan tidak merata.",
+    "applicableTransmissions": [
+      "bebek_semi",
+      "sport_manual"
+    ],
+    "displayOrder": 13
+  },
+  {
+    "code": "drive_motor",
+    "name": "Motor Penggerak",
+    "category": "Mesin",
+    "zoneKey": "engine",
+    "defaultKmInterval": 15000,
+    "defaultDayInterval": 365,
+    "educationDesc": "Mengubah tenaga listrik menjadi putaran.",
+    "wearSymptoms": "Tenaga berkurang atau ada bunyi tidak biasa.",
+    "applicableTransmissions": [
+      "electric"
+    ],
+    "displayOrder": 14
+  },
+  {
+    "code": "traction_battery",
+    "name": "Baterai Traksi",
+    "category": "Energi",
+    "zoneKey": "fuel",
+    "defaultKmInterval": 30000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyimpan energi untuk perjalanan.",
+    "wearSymptoms": "Jarak per pengisian mulai menurun.",
+    "applicableTransmissions": [
+      "electric"
+    ],
+    "displayOrder": 15
+  },
+  {
+    "code": "cooling_fan",
+    "name": "Kipas Pendingin",
+    "category": "Pendingin dan udara",
+    "zoneKey": "cooling_intake",
+    "defaultKmInterval": 8000,
+    "defaultDayInterval": 180,
+    "educationDesc": "Membantu sirkulasi udara pengendali suhu.",
+    "wearSymptoms": "Suara kipas berubah.",
+    "applicableTransmissions": [
+      "electric"
+    ],
+    "displayOrder": 16
+  },
+  {
+    "code": "drive_belt",
+    "name": "Sabuk Penggerak",
+    "category": "Transmisi",
+    "zoneKey": "transmission",
+    "defaultKmInterval": 20000,
+    "defaultDayInterval": 730,
+    "educationDesc": "Menyalurkan putaran ke roda.",
+    "wearSymptoms": "Bunyi tidak biasa atau tarikan bergetar.",
+    "applicableTransmissions": [
+      "electric"
+    ],
+    "displayOrder": 17
+  }
+]

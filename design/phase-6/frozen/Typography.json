@@ -1,0 +1,764 @@
+{
+  "source": "Motiva-Wave-2-V1.figcraft",
+  "font_metadata": [
+    {
+      "family": "Barlow Semi Condensed",
+      "style": "Bold",
+      "postscript": "BarlowSemiCondensed-Bold",
+      "version": "Version 1.408",
+      "source": "Google Fonts"
+    },
+    {
+      "family": "DM Sans",
+      "style": "Bold",
+      "version": "Version 4.004;gftools[0.9.30]",
+      "source": "Google Fonts"
+    },
+    {
+      "family": "DM Sans",
+      "style": "Regular",
+      "version": "Version 4.004;gftools[0.9.30]",
+      "source": "Google Fonts"
+    }
+  ],
+  "text_styles": [
+    {
+      "id": "S:1",
+      "name": "Text/Navigation/16",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 16.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 22.0
+        },
+        "letter_spacing": {
+          "unit": "pixels",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:2",
+      "name": "Text/15 · Bold/21",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 15.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 21.0
+        },
+        "letter_spacing": {
+          "unit": "pixels",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:3",
+      "name": "Text/14 · Regular/19",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 14.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 19.0
+        },
+        "letter_spacing": {
+          "unit": "pixels",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:4",
+      "name": "Text/17 · Bold/23",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 17.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 23.0
+        },
+        "letter_spacing": {
+          "unit": "pixels",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:5",
+      "name": "Text/16 · Regular/24",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 16.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 24.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:6",
+      "name": "Text/16 · Bold/24",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 16.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 24.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:7",
+      "name": "Text/14 · Bold/21",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 14.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 21.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:8",
+      "name": "Text/14 · Regular/21",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 14.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 21.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:9",
+      "name": "Heading/32 · Bold/38",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 32.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 38.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:10",
+      "name": "Heading/26 · Bold/32",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 26.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 32.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:11",
+      "name": "Numbers/38 · Bold/44",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "Barlow Semi Condensed",
+        "font_style": "Bold",
+        "font_size": 38.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 44.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      },
+      "paragraph": {
+        "features": {
+          "tnum": true
+        }
+      }
+    },
+    {
+      "id": "S:12",
+      "name": "Heading/24 · Bold/30",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 24.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 30.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:13",
+      "name": "Text/13 · Regular/20",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 13.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 20.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:14",
+      "name": "Text/13 · Bold/20",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 13.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 20.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:15",
+      "name": "Heading/18 · Bold/24",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 18.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 24.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:16",
+      "name": "Numbers/23 · Bold/29",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "Barlow Semi Condensed",
+        "font_style": "Bold",
+        "font_size": 23.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 29.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      },
+      "paragraph": {
+        "features": {
+          "tnum": true
+        }
+      }
+    },
+    {
+      "id": "S:17",
+      "name": "Heading/20 · Bold/24",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 20.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 24.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:18",
+      "name": "Heading/56 · Bold/64",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 56.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 64.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:19",
+      "name": "Text/18 · Regular/28",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 18.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 28.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:20",
+      "name": "Heading/34 · Bold/40",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 34.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 40.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:21",
+      "name": "Heading/27 · Bold/33",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 27.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 33.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:22",
+      "name": "Heading/36 · Bold/42",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 36.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 42.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:23",
+      "name": "Heading/25 · Bold/31",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 25.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 31.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:24",
+      "name": "Heading/28 · Bold/34",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 28.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 34.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:25",
+      "name": "Heading/52 · Bold/58",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 52.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 58.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:26",
+      "name": "Text/26 · Regular/32",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 26.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 32.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:27",
+      "name": "Numbers/48 · Bold/52",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "Barlow Semi Condensed",
+        "font_style": "Bold",
+        "font_size": 48.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 52.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      },
+      "paragraph": {
+        "features": {
+          "tnum": true
+        }
+      }
+    },
+    {
+      "id": "S:28",
+      "name": "Numbers/40 · Bold/42",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "Barlow Semi Condensed",
+        "font_style": "Bold",
+        "font_size": 40.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 42.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      },
+      "paragraph": {
+        "features": {
+          "tnum": true
+        }
+      }
+    },
+    {
+      "id": "S:29",
+      "name": "Text/12 · Bold/18",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Bold",
+        "font_size": 12.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 18.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:30",
+      "name": "Text/12 · Regular/18",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "DM Sans",
+        "font_style": "Regular",
+        "font_size": 12.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 18.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      }
+    },
+    {
+      "id": "S:31",
+      "name": "Numbers/44 · Bold/50",
+      "description": "",
+      "type": "text",
+      "style": {
+        "font_family": "Barlow Semi Condensed",
+        "font_style": "Bold",
+        "font_size": 44.0,
+        "line_height": {
+          "unit": "pixels",
+          "value": 50.0
+        },
+        "letter_spacing": {
+          "unit": "percent",
+          "value": 0.0
+        },
+        "decoration": "none",
+        "case": "original",
+        "fills": null,
+        "link": null
+      },
+      "paragraph": {
+        "features": {
+          "tnum": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+# Only send application source and reproducible build inputs.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!next-env.d.ts
+!next.config.*
+!src/
+!src/**
+!client/
+!client/**
+!public/
+!public/**
+!prisma/
+!prisma/**
+!scripts/
+!scripts/**
+**/node_modules/
+**/.env*
+**/*.pem
+**/*.key
+**/*.log
+**/*.dump
+**/*.tsbuildinfo
+public/motiva.html
+prisma/demo.ts

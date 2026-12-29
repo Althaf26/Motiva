@@ -1,0 +1,133 @@
+x-runtime: &runtime
+  build: .
+  init: true
+  env_file:
+    - .env
+  environment:
+    NODE_ENV: production
+    PORT: "3000"
+    OTP_DEV_MODE: "false"
+    APP_URL: ${APP_URL:?Isi APP_URL di .env}
+    JWT_SECRET: ${JWT_SECRET:?Isi JWT_SECRET di .env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+    DATABASE_URL: postgresql://motiva:${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}@db:5432/motiva?schema=public
+    REDIS_URL: redis://redis:6379/0
+  security_opt:
+    - no-new-privileges:true
+
+x-ready: &ready
+  db:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  init:
+    condition: service_completed_successfully
+
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: motiva
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=trust
+    configs:
+      - source: bootstrap
+        target: /docker-entrypoint-initdb.d/99-motiva.sql
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "motiva", "-d", "motiva"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  init:
+    <<: *runtime
+    restart: "no"
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        node -e '
+          const e = process.env;
+          if (e.POSTGRES_PASSWORD.length < 32 || /[^a-f0-9]/i.test(e.POSTGRES_PASSWORD))
+            throw Error("POSTGRES_PASSWORD harus heksadesimal, minimal 32 karakter");
+          if (Buffer.byteLength(e.JWT_SECRET) < 32)
+            throw Error("JWT_SECRET harus minimal 32 byte");
+          new URL(e.APP_URL);
+        '
+        npm run db:migrate && npm run db:seed
+
+  web:
+    <<: *runtime
+    restart: unless-stopped
+    depends_on: *ready
+    networks: [data, default]
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/v1/health',{signal:AbortSignal.timeout(4000)})
+          .then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *runtime
+    restart: unless-stopped
+    depends_on: *ready
+    networks: [data, default]
+    command: ["npm", "run", "worker"]
+    stop_grace_period: 45s
+
+configs:
+  bootstrap:
+    # The image runs this script on a new volume before opening its TCP listener.
+    content: |
+      \set ON_ERROR_STOP on
+      \getenv pw POSTGRES_PASSWORD
+      BEGIN;
+      CREATE EXTENSION IF NOT EXISTS postgis;
+      CREATE EXTENSION IF NOT EXISTS pgcrypto;
+      CREATE ROLE motiva LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+      GRANT CONNECT, CREATE ON DATABASE motiva TO motiva;
+      GRANT USAGE, CREATE ON SCHEMA public TO motiva;
+      ALTER ROLE postgres PASSWORD NULL;
+      COMMIT;
+      \unset pw
+
+networks:
+  default: {}
+  data:
+    internal: true
+
+volumes:
+  pgdata: {}
+  redisdata: {}

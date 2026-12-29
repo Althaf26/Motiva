@@ -1,0 +1,43 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+*.tsbuildinfo
+*.log
+coverage
+public/motiva.html
+
+# Konfigurasi mesin dan kunci privat
+.DS_Store
+.envrc
+.netrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*credentials*.json
+
+# Penyimpanan database lokal, ekspor, dan cadangan
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.dump
+*.backup
+*.bak
+*.sql
+*.sql.*
+!/prisma/migrations/**/migration.sql
+
+# Bundel sumber desain dan bukti desain lokal
+*.zip
+*.figcraft
+/.agents/
+/generated_images/
+/design/phase-6/frozen/evidence/
+/design/phase-6/frozen/ds-v2-reference/

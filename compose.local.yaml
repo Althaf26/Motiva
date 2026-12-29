@@ -1,0 +1,25 @@
+name: motiva-local
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: motiva
+      POSTGRES_USER: motiva
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Kunci belum dibuat}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["motiva_dev_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U motiva -d motiva"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  motiva_dev_pg: {}

@@ -56,6 +56,19 @@ Commit awal `dbd8bff` di `main` menjadi acuan source legacy sesuai E-01a. Untuk 
 
 Checklist disetujui melalui E-10f. Matriks runtime Phase 7.12 dan lima backlog release-blocking mengikuti gate cutover pada E-10a. [Skrip proyek](../../package.json) · [Runner HTTP](../../tests/http.ts) · [Alur QR legacy](../workshop.md)
 
+### Hasil gate baseline
+
+**Pemeriksaan teknis lulus** pada source `dbd8bff33e8a5245d20f6dfd5b652ec7f12f6c37` dan workflow `79ebbbfbb6b845aa33457f982568638f2b60f83b`. Runner Ubuntu x64 memakai Node 22 dan DB disposable PostgreSQL 17/PostGIS 3.5. [Run GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/52581136781)
+
+| Pemeriksaan | Hasil aktual |
+|---|---|
+| Instalasi, build, typecheck dan kontrak API | Lulus. Indeks API mencocokkan 45 operasi. |
+| Unit, DOM legacy, integrasi DB dan HTTP | 46 unit, 3 DOM, 11 integrasi, dan 84 pemeriksaan HTTP lulus. Suite Node mencatat 0 gagal dan 0 skip. |
+| Smoke browser legacy | Chromium 145.0.7632.6, 1440×900, dua profil terisolasi dan fixture sintetis. Login rider dan `/workshop`, persetujuan QR dengan kode tempel, penyelesaian servis, dan satu catatan yang terbaca ulang di histori lulus. |
+| Integritas freeze lokal | `python3 docs/development/verify_starter.py` lulus pada ekspor commit `dbd8bff` dengan aset freeze lokal yang dipulihkan. Terverifikasi 671 artefak, termasuk 654 PNG, serta checksum native `d0d63665ecd9f9609c077d17db0e5b25474fba63dcc6d6166c669540571b157e`. |
+
+Persetujuan Altop untuk memulai paket pertama masih terbuka. Bukti ini menjadi pembanding legacy untuk gate paket. Status skenario runtime kanonik mengikuti bukti per SC-ID pada fase yang relevan.
+
 ## 3. Rollback per lapisan
 
 **Pemicu dan tindakan disetujui melalui E-01b.**

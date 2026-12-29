@@ -1,6 +1,6 @@
 # Motiva Frontend Development Starter Kit V2
 
-Status 29 Des 2026: Phase 6.10 — workspace preparation completed (documentary, runtime preflight still pending). Phase 7.1 next. Untuk room Codex lokal, pilih folder project Motiva, bukan membuka zip sebagai project baru. Tidak perlu menyalin seluruh chat desain.
+Phase 7.3 sedang berjalan. Lihat [paket fondasi rider](PHASE_7_3_FOUNDATIONS.md) dan [roadmap](FRONTEND_ROADMAP.md) untuk status terbaru. Catatan persiapan di bawah merekam kondisi Phase 6.10. Untuk room Codex lokal, pilih folder project Motiva.
 
 ## Read order
 

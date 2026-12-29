@@ -5,8 +5,8 @@ Fase 7 mengubah desain menjadi produk yang bisa diuji. Altop menyetujui modernis
 | Phase | Fokus | Output dan exit gate | Status masuk |
 |---|---|---|---|
 | 7.1 | Existing Codebase & Architecture Audit | Inventaris code/API/data/test/legacy; reuse-refactor-rebuild; gap matrix terhadap freeze; kesiapan local env/Git; opsi migrasi dengan trade-off; rekomendasi dan persetujuan user | AUDIT SELESAI |
-| 7.2 | Frontend Architecture & Technology Selection | ADR stack, route/group, rendering, state/query/form/validation, shared API/contract, ownership, error/offline, migration/rollback, test strategy/baseline; owner dan milestone disetujui | DALAM DISKUSI |
-| 7.3 | Design System Implementation | DS V2 semantic token + type/font/logo, primitives nyata, states, theme modes, keyboard/44px/reduced motion, component previews dan regression; mulai DEV-QA-08/15/16 | PLANNED · scope paket pertama disetujui |
+| 7.2 | Frontend Architecture & Technology Selection | ADR stack, route/group, rendering, state/query/form/validation, shared API/contract, ownership, error/offline, migration/rollback, test strategy/baseline; owner dan milestone disetujui | Baseline lulus · keputusan terbuka mengikuti gate masing-masing |
+| 7.3 | Design System Implementation | DS V2 semantic token + type/font/logo, primitives nyata, states, theme modes, keyboard/44px/reduced motion, component previews dan regression; mulai DEV-QA-08/15/16 | BERJALAN · [Paket fondasi](PHASE_7_3_FOUNDATIONS.md) |
 | 7.4 | App Shell & Global State | Navigation, shell responsive, hybrid vehicle context, session, refresh/cache/empty/offline, dialog/sheet/focus; route structure sesuai ADR | PLANNED |
 | 7.5 | Authentication & Onboarding | Email/password recovery/verification, Google, progressive, zero vehicle, secure sessions; audit gap auth lama dan uji tanpa akun ganda | PLANNED |
 | 7.6 | Garasi & Vehicle Catalog | Data model/year/variant dan source provenance, preset/custom, context, archive/restore, odometer reconciliation; mulai DEV-QA-11/20 | PLANNED |
@@ -32,7 +32,7 @@ Gunakan `SKILL_USAGE.md` untuk routing task. Custom motiva-frontend menjaga free
 
 ## Milestone Phase 7.3
 
-Urutan dan scope paket pertama disetujui melalui E-10d. Mulai paket setelah baseline dan Definition of Ready terpenuhi serta Altop menyetujui eksekusinya. [Test gate](PHASE_7_2_BASELINE_TEST_ROLLBACK.md#2-strategi-pengujian)
+Altop menyetujui urutan milestone melalui E-10d dan pelaksanaan paket pertama melalui E-10g. [Test gate](PHASE_7_2_BASELINE_TEST_ROLLBACK.md#2-strategi-pengujian)
 
 | Milestone | Bukti selesai |
 |---|---|
@@ -59,4 +59,4 @@ Urutan dan scope paket pertama disetujui melalui E-10d. Mulai paket setelah base
 
 ## Release gate
 
-Wajib lima backlog OPEN ditutup dengan acceptance/evidence; 83 runtime applicable dari baseline diperiksa dan lulus (3 N/A dikonfirmasi); 86 skenario desain tidak regresi; keputusan domain disetujui; QA/Product signoff. Tidak ada waiver otomatis untuk P2. Detail pada Developer Handoff; tahap ini belum memulai testing runtime.
+Lima backlog OPEN wajib ditutup dengan bukti sesuai acceptance. Seluruh 83 skenario runtime applicable dari baseline harus lulus, 3 N/A dikonfirmasi dan 86 skenario desain bebas regresi. Keputusan domain serta signoff QA/Product tetap diperlukan. Tidak ada waiver otomatis untuk P2. Detail pada Developer Handoff.

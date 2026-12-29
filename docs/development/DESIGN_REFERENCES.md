@@ -62,7 +62,7 @@ Contoh exact Wave 2 anchors untuk mulai memahami state (geometri/visual utama te
 
 - `../handoff/Tokens.json` = variabel semantic final Motiva · Interface, mode Light dan Dark, angka dimensi numerik. System mengikuti OS di runtime. Jangan salin nilai Light dari DS V1/DS tahap sebelum dark.
 - `../../design/phase-6/frozen/Typography.json` = ekstraksi 31 text styles dari native frozen, bukan token baru. DM Sans Regular/Bold UI/headings, Barlow Semi Condensed Bold untuk Numbers/23, 38, 40, 44, 48 sesuai style. Metadata font: Barlow Semi Condensed Bold Version 1.408; DM Sans Version 4.004. Font yang dipakai browser harus diverifikasi, metadata FigCraft belum berarti file web-font ter-bundle.
-- `../../brand/motiva-v2/` = Switchback V2 official: logo/wordmark light & dark, SVG, favicon, app icon/maskable; gunakan path asli. `../../design-system/assets/` terdapat DM Sans regular/bold + license; versi dan satuan font perlu dicocokkan terhadap design. Barlow web asset belum ditemukan pada project, wajib resolve saat 7.3; jangan memakai font lain diam-diam.
+- `../../brand/motiva-v2/` memuat Switchback V2 resmi untuk wordmark, favicon dan ikon aplikasi. Preview memakai DM Sans dari `../../client/fonts/` serta Barlow Semi Condensed Bold WOFF2 dan lisensi di `../../public/rider/fonts/`. Lihat [verifikasi aset Phase 7.3](PHASE_7_3_FOUNDATIONS.md).
 - Grafik tetap satu tone (status semantik berbeda sesuai kebutuhan). Kontras desain yang telah diukur ada di `../handoff/Kontras.csv` (bukan klaim AA runtime).
 - Foto motor contoh prototipe belum merupakan katalog resmi; provenance wajib. `../handoff/Motiva-Catalog-Provenance-Template.csv` adalah template kosong. Gunakan fallback jika belum terverifikasi.
 

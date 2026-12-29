@@ -67,7 +67,7 @@ Checklist disetujui melalui E-10f. Matriks runtime Phase 7.12 dan lima backlog r
 | Smoke browser legacy | Chromium 145.0.7632.6, 1440×900, dua profil terisolasi dan fixture sintetis. Login rider dan `/workshop`, persetujuan QR dengan kode tempel, penyelesaian servis, dan satu catatan yang terbaca ulang di histori lulus. |
 | Integritas freeze lokal | `python3 docs/development/verify_starter.py` lulus pada ekspor commit `dbd8bff` dengan aset freeze lokal yang dipulihkan. Terverifikasi 671 artefak, termasuk 654 PNG, serta checksum native `d0d63665ecd9f9609c077d17db0e5b25474fba63dcc6d6166c669540571b157e`. |
 
-Persetujuan Altop untuk memulai paket pertama masih terbuka. Bukti ini menjadi pembanding legacy untuk gate paket. Status skenario runtime kanonik mengikuti bukti per SC-ID pada fase yang relevan.
+Altop menyetujui pelaksanaan [paket fondasi](PHASE_7_3_FOUNDATIONS.md) melalui E-10g. Bukti ini menjadi pembanding legacy untuk gate paket. Status skenario runtime kanonik mengikuti bukti per SC-ID pada fase yang relevan.
 
 ## 3. Rollback per lapisan
 

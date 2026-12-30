@@ -64,6 +64,20 @@ async function main(browser) {
   await a.unroute('**' + refreshPath);
   assert.equal(secondRequests, 1);
 
+  // Start another real refresh, then request logout while that response is held.
+  let finishRefresh;
+  let refreshArrived;
+  const finish = new Promise(resolve => { finishRefresh = resolve; });
+  const arrived = new Promise(resolve => { refreshArrived = resolve; });
+  await a.route('**' + refreshPath, async route => {
+    const response = await route.fetch();
+    refreshArrived(response.status());
+    await finish;
+    await route.fulfill({ response });
+  });
+  await a.reload({ waitUntil: 'domcontentloaded' });
+  assert.equal(await arrived, 200);
+
   // Commit, then discard the response. A manual retry must confirm the same session.
   let revokes = 0;
   let committedStatus;
@@ -74,14 +88,22 @@ async function main(browser) {
     committedStatus = committed.status();
     await route.abort('failed');
   });
-  await b.getByRole('button', { name: 'Keluar', exact: true }).click();
-  await status(b, 'Pencabutan sesi belum terkonfirmasi.');
+  try {
+    await b.getByRole('button', { name: 'Keluar', exact: true }).click();
+    await status(b, 'Pencabutan sesi belum terkonfirmasi.');
+    await a.getByLabel('Alamat email').waitFor();
+    assert.equal(revokes, 0);
+  } finally {
+    finishRefresh();
+  }
+  const retry = b.getByRole('button', { name: 'Coba lagi pencabutan' });
+  await retry.waitFor();
+  await a.unroute('**' + refreshPath);
   assert.equal(committedStatus, 200);
   await a.getByLabel('Alamat email').waitFor();
   await b.evaluate(() => window.dispatchEvent(new Event('online')));
   await status(b, 'Pencabutan sesi belum terkonfirmasi.');
   assert.equal(revokes, 1);
-  const retry = b.getByRole('button', { name: 'Coba lagi pencabutan' });
   await retry.click();
   await status(b, 'Sesi telah dicabut.');
   assert.equal(revokes, 2);

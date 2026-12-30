@@ -2,6 +2,8 @@
 
 Altop menyetujui fallback preview anonim (E-02q), lingkup paket (E-10j), serta batas rute, acceptance dan eksekusi paket pertama (E-10k). [Decision log](DECISION_LOG.md) · [Fallback dan kesiapan](PHASE_7_4_READINESS_DISCUSSION.md)
 
+[Implementasi paket dan hasil CI](PHASE_7_4_SESSION_IMPLEMENTATION.md)
+
 ## Batas rute yang disetujui
 
 | Rute | Perilaku pada paket pertama |

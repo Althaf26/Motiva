@@ -196,6 +196,7 @@ async function smoke(browser) {
       }
     }
   }
+  await require('./components-smoke.cjs')(page);
   await checkStorage(browser, page);
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,

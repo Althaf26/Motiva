@@ -1,3 +1,4 @@
+import ComponentPreview from './ComponentPreview';
 import type { CSSProperties } from 'react';
 import { tokens } from '@/rider/foundation/tokens';
 import { RecordingThemePreview, ThemePicker } from '@/rider/foundation/ThemePicker';
@@ -101,6 +102,7 @@ export default function Foundations() {
           <Palette items={colors.slice(12)} />
         </section>
         <RecordingThemePreview />
+        <ComponentPreview />
       </main>
     </div>
   );

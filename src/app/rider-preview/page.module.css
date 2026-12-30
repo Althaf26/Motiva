@@ -170,3 +170,26 @@
   .radii > div { padding: var(--space-16); min-height: 0; }
   .radii dt { margin-bottom: var(--space-12); }
 }
+
+.examples > h3 {
+  margin-block: var(--space-32) var(--space-20);
+  font: var(--heading-20-bold-24);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-24);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+  margin-block: var(--space-24) var(--space-12);
+}
+
+.buttons > button { flex: 0 1 166px; }
+@media (max-width: 38rem) {
+  .buttons > button { flex: 1 1 9rem; }
+}

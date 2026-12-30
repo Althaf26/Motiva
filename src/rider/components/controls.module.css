@@ -1,0 +1,156 @@
+.button {
+  display: grid;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-16-bold-24);
+  min-height: var(--control-standard);
+  min-width: var(--control-standard);
+  cursor: pointer;
+  border-radius: var(--radius-8);
+}
+
+.button span {
+  display: grid;
+  place-items: center;
+  padding: var(--space-8) var(--space-20);
+  min-height: var(--control-standard);
+  border-radius: inherit;
+  color: var(--text-on-primary);
+  background: var(--fill, var(--brand-primary));
+}
+
+.button[data-compact=true] span {
+  min-height: var(--control-compact);
+  font: var(--text-14-bold-21);
+}
+
+.button:enabled:hover { --fill: var(--brand-hover); }
+.button:enabled:active { --fill: var(--brand-pressed); }
+.button[data-variant=destructive] { --fill: var(--status-error); }
+.button[data-variant=destructive]:enabled:hover { --fill: var(--danger-hover); }
+.button[data-variant=destructive]:enabled:active { --fill: var(--danger-pressed); }
+
+.button[data-variant=secondary] span {
+  color: var(--brand-primary);
+  background: var(--fill, var(--surface-default));
+  border: 1px solid var(--border-control);
+}
+
+.button[data-variant=tertiary] span {
+  color: var(--brand-primary);
+  background: var(--fill, transparent);
+}
+
+.button:is([data-variant=secondary], [data-variant=tertiary]):enabled:hover {
+  --fill: var(--surface-selected);
+}
+
+.button:is([data-variant=secondary], [data-variant=tertiary]):enabled:active {
+  --fill: var(--border-default);
+}
+
+.button:disabled { cursor: not-allowed; }
+.button[aria-busy=true] { cursor: progress; }
+.button:disabled:not([aria-busy]) span {
+  background: var(--border-default);
+  color: var(--text-secondary);
+  border-color: var(--border-default);
+}
+
+.button:is([data-variant=secondary], [data-variant=tertiary]):disabled:not([aria-busy]) span {
+  background: transparent;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  min-width: 0;
+  font: var(--text-14-regular-21);
+  color: var(--text-secondary);
+}
+
+.field label { font: var(--text-14-bold-21); color: var(--text-primary); }
+.field [role=alert], .feedback[data-state=error] strong { color: var(--status-error); }
+
+.control {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--control-standard);
+  border-radius: var(--radius-8);
+  background: var(--surface-default);
+  border: 1px solid var(--border-control);
+}
+
+.control[data-invalid=true] { border-color: var(--status-error); }
+.control:has(input:focus) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.control input:focus { outline: none; }
+.control input, .control button {
+  font: var(--text-16-regular-24);
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  min-height: calc(var(--control-standard) - 2px);
+}
+
+.control input { min-width: 0; flex: 1; padding-inline: var(--space-12); }
+.control input::placeholder { opacity: 1; color: var(--text-secondary); }
+.control span { padding-right: var(--space-12); }
+.control button {
+  display: grid;
+  place-items: center;
+  min-width: var(--control-standard);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dialog {
+  width: min(552px, 100% - 2 * var(--space-16));
+  max-height: calc(100dvh - 2 * var(--space-16));
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text-secondary);
+  background: var(--surface-default);
+  border: none;
+  border-radius: var(--radius-16);
+  padding: var(--space-32);
+}
+
+.dialog::backdrop { background: var(--overlay-backdrop); opacity: .65; }
+.dialog h3 {
+  color: var(--text-primary);
+  margin: 0 0 var(--space-32);
+  font: var(--heading-24-bold-30);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-16);
+  margin-top: var(--space-64);
+  flex-wrap: wrap;
+}
+
+.actions button { flex: 1 1 6rem; }
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: var(--space-24);
+  background: var(--surface-default);
+  border-radius: var(--radius-12);
+}
+
+.skeleton { display: grid; gap: var(--space-8); flex: 1 1 12rem; }
+.skeleton span { background: var(--border-default); height: var(--space-16); border-radius: var(--radius-4); }
+.skeleton span:last-child { width: 65%; }
+
+@media (max-width: 36rem), (max-height: 24rem) {
+  .dialog, .feedback { padding: var(--space-16); }
+  .actions { margin-top: var(--space-24); }
+  .dialog h3 { margin-bottom: var(--space-16); }
+}

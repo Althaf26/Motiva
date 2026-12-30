@@ -143,5 +143,18 @@ jobs:
           node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
             node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
+            # Give session smoke separate OTP destinations within the disposable DB.
+            node --input-type=module <<'JS'
+          import { PrismaClient } from '@prisma/client'
+          const db = new PrismaClient()
+          try {
+            await db.$transaction([
+              db.user.update({ where: { email: 'raka@example.test' }, data: { email: 'session-rider-a@example.test' } }),
+              db.user.update({ where: { email: 'mitra@example.test' }, data: { email: 'session-workshop@example.test' } }),
+            ])
+          } finally {
+            await db.$disconnect()
+          }
+          JS
             node "$GITHUB_WORKSPACE/gate/.github/scripts/session-smoke.cjs"
           fi

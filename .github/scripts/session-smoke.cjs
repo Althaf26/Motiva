@@ -29,7 +29,7 @@ async function main(browser) {
   assert.match(initial, /Memeriksa sesi/);
   assert.doesNotMatch(initial, /accessToken|raka@example.test/);
 
-  await signIn(a, '/', 'raka@example.test');
+  await signIn(a, '/', 'session-rider-a@example.test');
   await a.getByRole('button', { name: 'Perbarui Odometer' }).waitFor();
   await b.goto(origin + shell);
   await status(b, 'Sesi rider aktif.');
@@ -110,7 +110,7 @@ async function main(browser) {
   assert.equal(await a.getByRole('button', { name: 'Perbarui Odometer' }).count(), 0);
 
   // A newer login invalidates the pending UI in the other tab.
-  await signIn(a, '/', 'raka@example.test');
+  await signIn(a, '/', 'session-rider-b@example.test');
   await status(b, 'Sesi rider aktif.');
   await b.unroute('**' + revokePath);
   await b.route('**' + revokePath, route => route.abort('internetdisconnected'));
@@ -121,7 +121,7 @@ async function main(browser) {
   await b.reload();
   await status(b, 'Pencabutan sesi belum terkonfirmasi.');
   assert.equal(await retry.count(), 0);
-  await signIn(a, '/workshop', 'mitra@example.test');
+  await signIn(a, '/workshop', 'session-workshop@example.test');
   await a.getByRole('heading', { name: 'Portal Bengkel' }).waitFor();
   await status(b, 'Sesi bengkel aktif.');
   assert.equal(await b.getByRole('link', { name: 'Buka portal bengkel' }).getAttribute('href'), '/workshop');

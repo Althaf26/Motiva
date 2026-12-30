@@ -1,5 +1,5 @@
 name: Gate Motiva
-run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.3 · Fondasi dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.4 · Sesi dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
@@ -143,4 +143,5 @@ jobs:
           node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
             node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/session-smoke.cjs"
           fi

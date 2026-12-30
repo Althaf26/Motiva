@@ -157,7 +157,8 @@ test('OTP form uses a challenge, handles rejected codes and rotates an expired t
  assert.equal(rotations.length,1);
  assert.equal(rotations[0].token,undefined);
  assert.equal(calls.filter(c=>c.token==='Bearer fresh').length,2);
- assert.equal(w.localStorage.length,0);
+ assert.deepEqual(Object.keys(w.localStorage),['motiva.session.change']);
+ assert.match(w.localStorage.getItem('motiva.session.change'),/^login:[0-9a-f-]{36}$/);
  assert.equal(w.sessionStorage.length,0);
  assert.ok($('.hero .btn'));
  w.clearAccount();

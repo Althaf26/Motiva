@@ -104,3 +104,22 @@ export async function logout(req: NextRequest) {
   res.cookies.set(cookieName, "", cookieOptions(0));
   return res;
 }
+
+export async function revokeOriginSession(req: NextRequest) {
+  const { sub, sid } = await accessIdentity(req.headers.get("authorization"));
+  const now = new Date();
+  await prisma.$transaction(async tx => {
+    const owner = { id: sid, userId: sub };
+    const updated = await tx.authSession.updateMany({
+      where: { ...owner, revokedAt: null, expiresAt: { gt: now } },
+      data: { revokedAt: now },
+    });
+    if (updated.count) return;
+    const inactive = await tx.authSession.findFirst({
+      where: { ...owner, OR: [{ revokedAt: { not: null } }, { expiresAt: { lte: now } }] },
+      select: { id: true },
+    });
+    if (!inactive) throw unauthorized();
+  });
+  return ok({ loggedOut: true });
+}

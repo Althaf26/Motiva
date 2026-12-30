@@ -58,6 +58,39 @@ function tripView(t) {
 }
 const blankState=()=>({vehicles:[],active:null,user:null,seen:'',session:null});
 let db=blankState(),config={},accessToken='',refreshing=null,sequence=0;
+const sessionEventKey='motiva.session.change';
+let sessionVersion=0, sessionMarker=readSessionMarker();
+const sessionChannel=typeof BroadcastChannel==='function'?new BroadcastChannel(sessionEventKey):null;
+function readSessionMarker(){
+  try{return localStorage.getItem(sessionEventKey)}catch{return null}
+}
+function sessionBlocked(){
+  return sessionMarker?.startsWith('logout:')||sessionMarker?.startsWith('confirmed:');
+}
+function withSessionLock(task){
+  return navigator.locks?navigator.locks.request('motiva-refresh',task):task();
+}
+function publishSessionMarker(kind,id=crypto.randomUUID()){
+  sessionMarker=kind+':'+id;sessionVersion++;
+  try{localStorage.setItem(sessionEventKey,sessionMarker)}catch{}
+  sessionChannel?.postMessage(sessionMarker);
+}
+function receiveSessionMarker(marker=readSessionMarker()){
+  if(marker===sessionMarker)return;
+  sessionMarker=marker;sessionVersion++;
+  pendingLegacyLogout=null;
+  clearAccount();
+  if(marker?.startsWith('logout:'))loginScreen('email','Pencabutan sesi belum terkonfirmasi.');
+  if(marker?.startsWith('login:'))void boot();
+}
+window.addEventListener('storage',e=>{if(e.key===sessionEventKey||e.key===null)receiveSessionMarker()});
+sessionChannel?.addEventListener('message',e=>{
+  if(typeof e.data==='string')receiveSessionMarker(readSessionMarker()??e.data);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')receiveSessionMarker();
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)receiveSessionMarker()});
 const vehicle=()=>db.vehicles.find(v=>v.id===db.active);
 const ranked=(v=vehicle())=>(v?.components||[]).filter(c=>c.active);
 const part=(id,v=vehicle())=>v.components.find(c=>c.id===id);
@@ -76,16 +109,16 @@ function explain(error) {
   warning.textContent=msg;
   warning.scrollIntoView({block:'nearest'});
 }
-async function request(path,method='GET',body,key,binary=false,authenticated=true) {
+async function request(path,method='GET',body,key,binary=false,authenticated=true,token=accessToken) {
   const headers={Accept:binary?'application/pdf':'application/json'};
   if(body!==undefined) headers['Content-Type']='application/json';
-  if(authenticated && accessToken)headers.Authorization='Bearer '+accessToken;
+  if(authenticated && token)headers.Authorization='Bearer '+token;
   if(key)headers['Idempotency-Key']=key;
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),45000);
   let res;
   try{
     res=await fetch('/api/v1'+path,{
-      method,credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
+      method,credentials:path==='/auth/session/revoke'?'omit':'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',
       body:body===undefined?undefined:JSON.stringify(body),headers,signal:abort.signal
     });
   }catch{
@@ -101,29 +134,40 @@ async function request(path,method='GET',body,key,binary=false,authenticated=tru
 }
 async function refreshToken() {
   if(!refreshing){
+    const version=sessionVersion;
     const rotate=async()=>{
+      const latest=readSessionMarker();
+      if(latest&&latest!==sessionMarker)receiveSessionMarker(latest);
+      if(version!==sessionVersion||sessionBlocked())throw sessionChanged();
       const result=await request('/auth/refresh','POST',{},null,false,false);
+      if(version!==sessionVersion)throw sessionChanged();
       if(db.user && db.user.id!==result.user.id)throw Object.assign(new Error('Akun telah berubah. Masuk kembali.'),{status:401});
       accessToken=result.accessToken;
     };
     // The browser refresh cookie is shared by tabs. Serialize its rotation as well as local retries.
-    refreshing=(navigator.locks?navigator.locks.request('motiva-refresh',rotate):rotate()).finally(()=>{refreshing=null});
+    refreshing=withSessionLock(rotate).finally(()=>{refreshing=null});
   }
   return refreshing;
 }
+function sessionChanged(){return Object.assign(new Error('Sesi telah berubah.'),{status:401})}
 async function api(path,method='GET',body,key,binary=false) {
-  const original=accessToken, owner=db.user?.id;
+  const original=accessToken, owner=db.user?.id, version=sessionVersion;
+  const send=async()=>{
+    const result=await request(path,method,body,key,binary);
+    if(version!==sessionVersion)throw sessionChanged();
+    return result;
+  };
   try {
     if(!original)throw Object.assign(new Error('Masuk kembali untuk melanjutkan.'),{status:401});
-    return await request(path,method,body,key,binary);
+    return await send();
   }catch(e){
     if(e.status!==401)throw e;
     try{
-      if(owner!==db.user?.id||!original||!accessToken)throw e;
+      if(version!==sessionVersion||owner!==db.user?.id||!original||!accessToken)throw e;
       if(original===accessToken)await refreshToken();
-      return await request(path,method,body,key,binary);
+      return await send();
     }catch(refreshError){
-      if(refreshError.status===401)clearAccount();
+      if(version===sessionVersion&&refreshError.status===401)clearAccount();
       throw refreshError;
     }
   }

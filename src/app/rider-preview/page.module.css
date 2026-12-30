@@ -193,3 +193,10 @@
 @media (max-width: 38rem) {
   .buttons > button { flex: 1 1 9rem; }
 }
+
+.sessionLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-target);
+  color: var(--brand-primary);
+}

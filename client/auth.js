@@ -36,8 +36,7 @@ function otpEntry(challenge,channel,destination){
       ${link('Kembali ke halaman masuk',`loginScreen('${channel}')`)}
     </form>`);
   onForm(async d=>{
-    const result=await request('/auth/otp/verify','POST',{challengeId:challenge.challengeId,code:d.code,name:d.name.trim()||undefined},null,false,false);
-    await establish(result);
+    await establish('/auth/otp/verify',{challengeId:challenge.challengeId,code:d.code,name:d.name.trim()||undefined});
   },'#otpEntry');
 }
 function googleEntry(){
@@ -48,7 +47,7 @@ function googleEntry(){
       client_id:config.googleClientId,
       callback:async ({credential})=>{
         if(!slot.isConnected)return;
-        try{await establish(await request('/auth/google','POST',{idToken:credential},null,false,false))}
+        try{await establish('/auth/google',{idToken:credential})}
         catch(e){explain(e)}
       }
     });
@@ -63,24 +62,60 @@ function googleEntry(){
   script.addEventListener('load',setup,{once:true});
   script.addEventListener('error',()=>{slot.textContent='Masuk dengan Google tidak tersedia. Gunakan OTP.'},{once:true});
 }
-async function establish(result){
-  accessToken=result.accessToken;
+async function establish(path,body){
+  const version=await withSessionLock(async()=>{
+    const result=await request(path,'POST',body,null,false,false);
+    accessToken=result.accessToken;
+    publishSessionMarker('login');
+    return sessionVersion;
+  });
+  if(version!==sessionVersion)return;
   showLoginFrame('<p role="status">Membuka garasi…</p>');
   await reloadData();
 }
+let pendingLegacyLogout=null;
 async function logout(){
+  if(!accessToken)return;
+  const operation={id:crypto.randomUUID(),token:accessToken};
+  pendingLegacyLogout=operation;
+  publishSessionMarker('logout',operation.id);
+  clearAccount();
+  loginScreen('email','Pencabutan sesi belum terkonfirmasi.');
+  await retryLegacyLogout(operation,true);
+}
+async function retryLegacyLogout(operation=pendingLegacyLogout,cleanPush=false){
+  if(!operation||operation!==pendingLegacyLogout||operation.running||
+     sessionMarker!=='logout:'+operation.id)return;
+  operation.running=true;
+  let retryable=false;
   try{
-    if(refreshing)await refreshing;
-    const reg=await navigator.serviceWorker?.getRegistration().catch(()=>null);
-    const sub=await reg?.pushManager?.getSubscription().catch(()=>null);
-    if(sub){
-      await api('/me/push-subscriptions','DELETE',{endpoint:sub.endpoint}).catch(()=>{});
-      await sub.unsubscribe().catch(()=>{});
-    }
-    await request('/auth/logout','POST',{});
+    const result=await withSessionLock(async()=>{
+      if(sessionMarker!=='logout:'+operation.id)return null;
+      if(cleanPush){
+        const reg=await navigator.serviceWorker?.getRegistration().catch(()=>null);
+        const sub=await reg?.pushManager?.getSubscription().catch(()=>null);
+        if(sub){
+          await request('/me/push-subscriptions','DELETE',{endpoint:sub.endpoint},null,false,true,operation.token).catch(()=>{});
+          await sub.unsubscribe().catch(()=>{});
+        }
+      }
+      return request('/auth/session/revoke','POST',{},null,false,true,operation.token);
+    });
+    if(sessionMarker!=='logout:'+operation.id||result?.loggedOut!==true)return;
+    publishSessionMarker('confirmed',operation.id);
     window.google?.accounts?.id?.disableAutoSelect();
-    clearAccount();
-  }catch(e){explain(e)}
+    loginScreen();
+  }catch(e){
+    if(sessionMarker!=='logout:'+operation.id)return;
+    if(e.status!==401){
+      retryable=true;
+      loginScreen('email','Pencabutan sesi belum terkonfirmasi.');
+      $('main').insertAdjacentHTML('beforeend',btn('Coba lagi pencabutan','retryLegacyLogout()','','secondary'));
+    }
+  }finally{
+    operation.running=false;
+    if(!retryable&&operation===pendingLegacyLogout)pendingLegacyLogout=null;
+  }
 }
 function prefs(){
   const u=db.user;
@@ -118,11 +153,18 @@ async function subscribePush(){
   }catch(e){explain(e)}
 }
 async function boot(){
+  if(sessionBlocked()){
+    loginScreen('email',sessionMarker?.startsWith('logout:')?'Pencabutan sesi belum terkonfirmasi.':'');
+    return;
+  }
+  const version=sessionVersion;
   if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
   showLoginFrame('<p role="status">Menghubungkan ke garasi…</p>');
   config=await request('/config','GET',undefined,null,false,false).catch(()=>({}));
-  try{await refreshToken();await reloadData()}
+  if(version!==sessionVersion)return;
+  try{await refreshToken();if(version===sessionVersion)await reloadData()}
   catch(e){
+    if(version!==sessionVersion)return;
     if(e.status===401)return loginScreen();
     showLoginFrame(`<p role="alert" class="warn">${esc(e.message)}</p>${btn('Coba lagi','boot()','history')}${btn('Buka halaman masuk','loginScreen()','','secondary')}`);
   }

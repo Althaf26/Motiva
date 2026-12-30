@@ -6,6 +6,7 @@ import { POST as requestCode } from "@/app/api/v1/auth/otp/request/route";
 import { POST as verifyCode } from "@/app/api/v1/auth/otp/verify/route";
 import { POST as refresh } from "@/app/api/v1/auth/refresh/route";
 import { POST as logout } from "@/app/api/v1/auth/logout/route";
+import { POST as revoke } from "@/app/api/v1/auth/session/revoke/route";
 import { GET as profile } from "@/app/api/v1/me/route";
 import { PATCH as preferences } from "@/app/api/v1/me/preferences/route";
 import { POST as subscribe, DELETE as unsubscribe } from "@/app/api/v1/me/push-subscriptions/route";
@@ -110,6 +111,17 @@ test("OTP and refresh are single-use, profile is scoped, and logout immediately 
   assert.notEqual(rotated.cookie, login.cookie);
   const newAccess = { accessToken: rotated.data.accessToken };
   assert.equal((await call(profile, "me", undefined, newAccess)).status, 200);
+  assert.equal((await call(revoke, "auth/session/revoke", {}, rotated)).status, 401);
+  const replacement = await call(refresh, "auth/refresh", {}, other);
+  assert.equal(replacement.status, 200);
+  for (const response of await Promise.all([1, 2].map(() => call(revoke, "auth/session/revoke", {}, {
+    accessToken: rider.accessToken, cookie: replacement.cookie,
+  })))) {
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.data, { loggedOut: true });
+    assert.equal(response.cookieHeader, "");
+  }
+  assert.equal((await call(refresh, "auth/refresh", {}, replacement)).status, 200);
   assert.equal((await call(logout, "auth/logout", {}, rotated)).status, 200);
   assert.equal((await call(refresh, "auth/refresh", {}, rotated)).status, 401);
   assert.equal((await call(profile, "me", undefined, rider)).status, 401);

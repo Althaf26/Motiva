@@ -1,6 +1,6 @@
 # Motiva Frontend Development Starter Kit V2
 
-Phase 7.3 sedang berjalan. Lihat [paket fondasi rider](PHASE_7_3_FOUNDATIONS.md), [komponen dasar](PHASE_7_3_COMPONENTS.md) dan [roadmap](FRONTEND_ROADMAP.md) untuk status terbaru. Catatan persiapan di bawah merekam kondisi Phase 6.10. Untuk room Codex lokal, pilih folder project Motiva.
+Phase 7.4 dalam pembahasan. Lihat [exit gate Phase 7.3](PHASE_7_3_EXIT_REVIEW.md), [usulan sesi dan cache Phase 7.4](PHASE_7_4_SESSION_CACHE_DISCUSSION.md) dan [roadmap](FRONTEND_ROADMAP.md). Catatan persiapan di bawah merekam kondisi Phase 6.10. Untuk room Codex lokal, pilih folder project Motiva.
 
 ## Read order
 

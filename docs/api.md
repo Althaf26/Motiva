@@ -45,7 +45,7 @@ Respons JSON yang berhasil memuat `success`, `data` dan `meta.timestamp`. Ekspor
 | `POST /workshop/handover/sessions/:token/complete` | Mitra | Mekanik simpan servis 1-tap (`is_verified_partner = true`, reset komponen ke 100%, tutup sesi) |
 | `GET /workshop/customers` | Mitra | Histori pelanggan bengkel mitra |
 
-## 11 operasi tambahan
+## 12 operasi tambahan
 
 | Operasi | Akses | Kegunaan |
 | --- | --- | --- |
@@ -58,6 +58,7 @@ Respons JSON yang berhasil memuat `success`, `data` dan `meta.timestamp`. Ekspor
 | `GET /workshop/me` | Mitra | Daftar bengkel yang dikelola akun |
 | `PATCH /me/preferences` | Akun | Ubah kanal pengingat |
 | `POST /auth/logout` | Sesi atau publik | Cabut sesi aktif dan hapus cookie |
+| `POST /auth/session/revoke` | Sesi atau publik | Cabut sesi asal berdasarkan bearer tanpa mengubah cookie |
 | `POST /handover/sessions/:token/revoke` | Pengendara | Cabut izin berbagi kendaraan |
 | `POST /workshop/handover/sessions/:token/revoke` | Mitra | Batalkan sesi dari sisi bengkel |
 

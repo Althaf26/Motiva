@@ -25,6 +25,7 @@ const extra={
   'GET /config':'Konfigurasi publik tanpa kunci rahasia',
   'GET /health':'Kesiapan PostgreSQL, PostGIS dan preset',
   'POST /auth/logout':'Cabut sesi aktif dan hapus cookie',
+  'POST /auth/session/revoke':'Cabut sesi asal berdasarkan bearer tanpa mengubah cookie',
   'PATCH /me/preferences':'Ubah kanal pengingat',
   'DELETE /me/push-subscriptions':'Lepaskan langganan perangkat',
   'GET /vehicles/:vehicleId/service-records/:recordId':'Baca satu catatan servis',

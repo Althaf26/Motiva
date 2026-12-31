@@ -105,6 +105,7 @@ async function run(browser) {
   await odometer.waitFor();
   assert.equal(new URL(page.url()).searchParams.has('kendaraan'), false);
   console.log('PASS: A → B → A, URL precedence, invalid vehicle recovery, zero writes');
+  await require('./app-shell-focus.cjs')(page);
 
   await context.setOffline(true);
   await page.getByText('Offline. Data terakhir', { exact: false }).first().waitFor();

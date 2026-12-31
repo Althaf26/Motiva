@@ -145,10 +145,16 @@
 .skeleton span:last-child { width: 75%; }
 
 @media (max-width: 47.99rem) {
+  :global(html):has(.shell) {
+    scroll-padding-block-end: calc(var(--rider-bottom-nav-height, 0px) + var(--space-8));
+  }
   .shell { display: block; }
   .rail { position: static; height: auto; padding: var(--space-12) var(--space-16); }
   .brand { margin: 0; }
-  .main { padding: var(--space-16) var(--space-16) calc(6rem + env(safe-area-inset-bottom)); }
+  .main {
+    padding: var(--space-16) var(--space-16)
+      calc(var(--rider-bottom-nav-height, 6rem) + var(--space-16));
+  }
   .card { padding: var(--space-16); }
   .card h1 { font: var(--heading-24-bold-30); }
   .navigation {

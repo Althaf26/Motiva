@@ -104,8 +104,25 @@ function RiderData({ scope, actions, children }: {
 
 function Navigation() {
   const path = usePathname();
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navigation.current;
+    if (!nav) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const height = getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().height : 0;
+      root.style.setProperty('--rider-bottom-nav-height', Math.ceil(height) + 'px');
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    measure();
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--rider-bottom-nav-height');
+    };
+  }, []);
   return (
-    <nav aria-label="Navigasi utama" className={styles.navigation}>
+    <nav ref={navigation} aria-label="Navigasi utama" className={styles.navigation}>
       {sections.map(section => {
         const href = prefix + '/' + section.slug;
         return (

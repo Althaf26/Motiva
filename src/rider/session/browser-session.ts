@@ -7,7 +7,7 @@ export function readSessionEvent() {
   try { return localStorage.getItem(sessionEventKey); } catch { return null; }
 }
 
-export function publishSessionEvent(kind: 'logout' | 'confirmed', id: string) {
+export function publishSessionEvent(kind: 'logout' | 'confirmed' | 'login', id: string) {
   const message = kind + ':' + id;
   try { localStorage.setItem(sessionEventKey, message); } catch { /* tab signal remains available */ }
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(sessionEventKey) : null;

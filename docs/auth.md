@@ -26,6 +26,24 @@ Untuk mencoba tanpa provider, jalankan server pengembangan pada loopback dan buk
 
 Untuk setiap tujuan, pengiriman dibatasi sekali per 60 detik dan lima kali per 15 menit. Batas gabungan per menit ialah 120 pengiriman, 600 verifikasi, dan 600 percobaan Google. Dengan proksi tepercaya, batas tambahan per alamat IP ialah 10 pengiriman dan masing-masing 30 percobaan verifikasi serta Google per menit. Jika mencapai batas, tunggu sebelum mencoba kembali. Pertimbangkan kuota provider dan kapasitas instans saat mengatur batas untuk produksi.
 
+## Email/password rider preview
+
+`POST /auth/email` menerima JSON dengan `action` berikut. Rute ini dipakai oleh halaman `/rider-preview` pada origin yang sama.
+
+| Aksi | Field dan hasil |
+| --- | --- |
+| `register` | `email` dan `password`. Respons netral HTTP 202. Bukti browser memakai cookie HttpOnly dengan cakupan rute email. |
+| `resend` | `email` dan cookie percobaan pendaftaran yang sama. Respons netral HTTP 202. |
+| `forgot` | `email`. Respons netral HTTP 202. Meminta reset hanya bagi akun dengan email yang terverifikasi dan password aktif. |
+| `inspect` | `purpose` berupa `verify` atau `reset`, serta `token`. Mengembalikan status tautan dan kebutuhan password tanpa mengonsumsi challenge. |
+| `verify` | `token`, `password` jika diperlukan, serta `startSession` opsional. Mengaktifkan akun sekali. Sesi baru hanya diterbitkan pada konfirmasi pertama jika diminta dan browser tidak sedang memakai sesi aktif. |
+| `login` | `email` dan `password`. Mengembalikan sesi bersama pada login berhasil. |
+| `reset` | `token` dan `password` baru. Mengubah password dan mencabut sesi akun dalam satu transaksi. Replay mengembalikan status saja. |
+
+`GET /me/onboarding` membaca status onboarding akun rider. `PATCH /me/onboarding` dengan `{"action":"skip"}` menyimpan keputusan Nanti saja. Kedua operasi memerlukan Bearer rider.
+
+Untuk pengiriman nyata gunakan `RESEND_API_KEY`, `RESEND_FROM` yang sudah terverifikasi, dan `APP_URL` HTTPS. Worker memproses antrean email yang masih berlaku jika pengiriman setelah respons terputus. Fixture CI menggantikan Resend lewat URL loopback dalam Next dev dengan `OTP_DEV_MODE=true` dan database terisolasi.
+
 ## Adaptor untuk email dan WhatsApp
 
 Motiva mengirim HTTPS POST ke `OTP_WEBHOOK_URL` dengan `Authorization: Bearer <OTP_WEBHOOK_SECRET>`, `Content-Type: application/json` dan isi berikut.

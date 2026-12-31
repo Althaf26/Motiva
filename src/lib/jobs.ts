@@ -1,3 +1,4 @@
+import { flushAuthMail } from "@/lib/auth-email-queue";
 import type { NotificationChannel, Prisma } from "@prisma/client";
 import { maintenance } from "@/lib/health";
 import { prisma, type Tx } from "@/lib/prisma";
@@ -112,6 +113,7 @@ function cleanup(now: Date): Task {
     });
     await tx.idempotencyKey.deleteMany({ where });
     await tx.otpChallenge.deleteMany({ where });
+    await tx.riderEmailChallenge.deleteMany({ where });
     await tx.authRateLimit.deleteMany({ where });
     await tx.authSession.deleteMany({ where });
     await tx.integrationQuota.deleteMany({ where });
@@ -124,6 +126,7 @@ export async function runJobs(
   now = new Date(),
   transport: Transport = { channels: enabledChannels(), send: deliver },
 ) {
+  await flushAuthMail();
   const slots = schedule(now);
   const expired = await runDue("cleanup", slots.cleanup, cleanup(now));
   const estimates = await runDue("estimate", slots.estimate, estimate);

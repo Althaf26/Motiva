@@ -24,11 +24,11 @@ function secret() {
 }
 
 // Key separation keeps a short, low-entropy OTP untestable with a database dump alone.
-function key(purpose: string) {
+export function authKey(purpose: string) {
   return createHmac("sha256", secret()).update("motiva/v1/" + purpose).digest();
 }
-export function digest(purpose: "refresh" | "otp" | "rate", value: string) {
-  return createHmac("sha256", key(purpose)).update(value).digest("hex");
+export function digest(purpose: "refresh" | "otp" | "rate" | "email-challenge" | "email-browser" | "email-credential", value: string) {
+  return createHmac("sha256", authKey(purpose)).update(value).digest("hex");
 }
 
 export function signAccess(userId: string, sessionId: string) {
@@ -36,13 +36,13 @@ export function signAccess(userId: string, sessionId: string) {
     .setProtectedHeader({ alg: "HS256", typ: "at+jwt" })
     .setIssuer(issuer).setAudience(audience).setJti(randomUUID())
     .setSubject(userId).setIssuedAt().setExpirationTime(accessSeconds + "s")
-    .sign(key("access"));
+    .sign(authKey("access"));
 }
 
 export async function accessIdentity(authorization: string | null) {
   const bearer = authorization?.match(/^Bearer ([\w.-]{1,4096})$/i);
   if (!bearer) throw unauthorized();
-  const signingKey = key("access");
+  const signingKey = authKey("access");
   try {
     const { payload } = await jwtVerify(bearer[1], signingKey, {
       algorithms: ["HS256"], issuer, audience, typ: "at+jwt",

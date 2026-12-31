@@ -87,6 +87,8 @@ model User {
   name                  String                @db.VarChar(120)
   email                 String?               @unique @db.VarChar(255)
   phoneWa               String?               @unique @map("phone_wa") @db.VarChar(25)
+  emailVerifiedAt       DateTime?             @map("email_verified_at") @db.Timestamptz()
+  riderOnboarding       String?               @map("rider_onboarding") @db.VarChar(12)
   passwordHash          String?               @map("password_hash")
   avatarUrl             String?               @map("avatar_url")
   role                  UserRole              @default(rider)
@@ -426,4 +428,39 @@ model IntegrationQuota {
 
   @@index([expiresAt])
   @@map("integration_quotas")
+}
+
+model RiderEmailChallenge {
+  id            String    @id @db.Uuid
+  purpose       String    @db.VarChar(12)
+  email         String    @db.VarChar(255)
+  tokenHash     String    @unique @map("token_hash") @db.Char(64)
+  browserHash   String?   @map("browser_hash") @db.Char(64)
+  pendingHash   String?   @map("pending_hash")
+  userId        String?   @map("user_id") @db.Uuid
+  credentialTag String?   @map("credential_tag") @db.Char(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz()
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz()
+  outcome       String?   @db.VarChar(12)
+  mail          RiderAuthMail?
+
+  @@index([purpose, email])
+  @@index([browserHash, purpose])
+  @@index([expiresAt])
+  @@map("rider_email_challenges")
+}
+
+model RiderAuthMail {
+  id          String   @id @db.Uuid
+  envelope    String
+  sender      String   @db.VarChar(255)
+  origin      String
+  attempts    Int      @default(0)
+  nextAt      DateTime @map("next_at") @db.Timestamptz()
+  deadline    DateTime @db.Timestamptz()
+  challenge   RiderEmailChallenge @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  @@index([nextAt])
+  @@index([deadline])
+  @@map("rider_auth_mail")
 }

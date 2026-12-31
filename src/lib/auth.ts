@@ -50,24 +50,34 @@ function refreshDigest(req: NextRequest) {
 }
 
 type Session = Prisma.AuthSessionGetPayload<{ include: { user: { select: typeof publicProfile } } }>;
-async function sessionResponse(session: Session, token: string) {
+async function sessionResponse(session: Session, token: string, onboarding?: string | null) {
   const accessToken = await signAccess(session.userId, session.id);
   const remaining = Math.floor((session.expiresAt.getTime() - Date.now()) / 1000);
   if (remaining < 1) throw unauthorized();
-  const res = ok({ accessToken, expiresIn: Math.min(accessSeconds, remaining), user: session.user });
+  const res = ok({ accessToken, expiresIn: Math.min(accessSeconds, remaining), user: session.user, ...(onboarding !== undefined && { onboarding }) });
   res.cookies.set(cookieName, token, cookieOptions(remaining));
   res.headers.set("Cache-Control", "private, no-store");
   return res;
 }
 
 /** Call inside the same transaction that verifies a code and creates the user. */
-export async function startSession(tx: Tx, userId: string) {
+export async function startSession(tx: Tx, userId: string, onboarding?: string | null) {
   const { token, refreshHash } = newRefresh();
   const session = await tx.authSession.create({
     data: { userId, refreshHash, expiresAt: new Date(Date.now() + sessionSeconds * 1000) },
     include: { user: { select: publicProfile } },
   });
-  return sessionResponse(session, token);
+  return sessionResponse(session, token, onboarding);
+}
+
+export async function activeCookieAccount(req: NextRequest, tx: Tx) {
+  const refreshHash = refreshDigest(req);
+  if (!refreshHash) return undefined;
+  const current = await tx.authSession.findFirst({
+    where: { refreshHash, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { userId: true },
+  });
+  return current?.userId;
 }
 
 export async function rotateSession(req: NextRequest) {

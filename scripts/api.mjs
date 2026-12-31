@@ -24,6 +24,9 @@ for(const k of required.keys())assert(found.has(k),'Operasi belum ada '+k)
 const extra={
   'GET /config':'Konfigurasi publik tanpa kunci rahasia',
   'GET /health':'Kesiapan PostgreSQL, PostGIS dan preset',
+  'POST /auth/email':'Registrasi rider, verifikasi email, masuk dan reset kata sandi',
+  'GET /me/onboarding':'Baca status onboarding rider',
+  'PATCH /me/onboarding':'Simpan pilihan Nanti saja',
   'POST /auth/logout':'Cabut sesi aktif dan hapus cookie',
   'POST /auth/session/revoke':'Cabut sesi asal berdasarkan bearer tanpa mengubah cookie',
   'PATCH /me/preferences':'Ubah kanal pengingat',

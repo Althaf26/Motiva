@@ -1,5 +1,5 @@
 name: Gate Motiva
-run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.4 · App Shell dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.5 · Email rider dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
@@ -123,10 +123,17 @@ jobs:
           JWT_SECRET=$(openssl rand -hex 32)
           echo "::add-mask::$JWT_SECRET"
           export JWT_SECRET
+          fixture_pid=""
+          if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
+            export RIDER_RESEND_MOCK_PORT=3101
+            export RIDER_RESEND_MOCK_URL=http://127.0.0.1:3101/emails
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-email-fixture.cjs" &
+            fixture_pid=$!
+          fi
           node --import tsx prisma/demo.ts
           node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/motiva-preview.log" 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$app_pid" 2>/dev/null || true; if [[ -n "$fixture_pid" ]]; then kill "$fixture_pid" 2>/dev/null || true; fi' EXIT
           ready=false
           for attempt in {1..90}; do
             if curl -fsS "$APP_URL/api/v1/health" 2>/dev/null | jq -e '.success and .data.status == "ready"' > /dev/null; then
@@ -143,6 +150,7 @@ jobs:
           node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
             node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-email-smoke.cjs"
             # Give session smoke separate OTP destinations within the disposable DB.
             node --input-type=module <<'JS'
           import { PrismaClient } from '@prisma/client'

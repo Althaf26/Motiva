@@ -178,6 +178,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   pending: 'Pencabutan sesi belum terkonfirmasi.', revoked: 'Sesi telah dicabut.',
                   rider: 'Sesi belum dapat diperiksa.',
                 }[view]}</p>
+                {(view === 'signed-out' || view === 'revoked') && <Link href={prefix + '/masuk'}>Masuk</Link>}
                 {view === 'workshop' ? <a href="/workshop">Buka portal bengkel</a> : <a href="/">Buka Motiva lama</a>}
                 {view === 'unavailable' && <Button variant="secondary" onClick={() => void actions.current.restore()}>Coba lagi</Button>}
                 {view === 'pending' && revoking && <p role="status">Meminta pencabutan sesi…</p>}

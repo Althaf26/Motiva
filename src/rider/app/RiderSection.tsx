@@ -131,7 +131,7 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
       <UpdateStatus query={query} resource="Daftar kendaraan" online={online} />
       {!list && !query.error && online && <PageSkeleton text="Memuat daftar kendaraan…" />}
       {unavailable && <p role="alert">Kendaraan pada tautan tidak tersedia. Pilih kendaraan lain.</p>}
-      {list && list.length === 0 && <><p>Belum ada kendaraan.</p><a href="/#garage">Buka Garasi Motiva lama</a></>}
+      {list && list.length === 0 && <><p>Belum ada kendaraan.</p><a href="/#garage">Tambah motor</a></>}
       {section === 'beranda' && current && <Dashboard vehicle={current} />}
       {list && list.length > 0 && <VehiclePicker items={list} id={current?.id ?? null} choose={choose} />}
       {section === 'garasi' && list && (

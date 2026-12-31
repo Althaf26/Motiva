@@ -1,0 +1,164 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Button } from '@/rider/components/Controls';
+import { useRiderSession, type RiderScope } from '@/rider/session/use-rider-session';
+import { createReadClient, ReadError, type Read } from './queries';
+import { privateRead } from './private-read';
+import { prefix, sections } from './routes';
+import styles from './app-shell.module.css';
+
+type ReadContext = {
+  accountId: string;
+  read: Read;
+  selected: string | null;
+  select: (id: string) => void;
+  online: boolean;
+};
+
+const VehicleContext = createContext<ReadContext | null>(null);
+
+export function useVehicleContext() {
+  const state = useContext(VehicleContext);
+  if (!state) throw new Error('Konteks rider belum tersedia');
+  return state;
+}
+
+function RiderData({ scope, actions, children }: {
+  scope: RiderScope;
+  actions: ReturnType<typeof useRiderSession>['actions'];
+  children: ReactNode;
+}) {
+  const [client] = useState(createReadClient);
+  const [selected, select] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
+  const verification = useRef<Promise<boolean> | null>(null);
+  const read = useMemo<Read>(() => {
+    const request = privateRead(
+      () => actions.current.credential(scope),
+      () => actions.current.restore(true),
+      () => actions.current.invalidate(scope),
+    );
+    return async (path, schema, signal) => {
+      if (verification.current && !(await verification.current)) {
+        throw new ReadError(0, 0, 'Sesi belum dapat diperiksa.');
+      }
+      return request(path, schema, signal);
+    };
+  }, [scope, actions]);
+
+  useEffect(() => {
+    let active = true;
+    setOnline(navigator.onLine);
+    function offline() { setOnline(false); }
+    async function resume() {
+      if (!navigator.onLine || verification.current) return;
+      const pending = actions.current.restore(true);
+      verification.current = pending;
+      setOnline(true);
+      const valid = await pending;
+      if (verification.current === pending) verification.current = null;
+      if (active && valid && actions.current.credential(scope)) {
+        void client.refetchQueries({ type: 'active', stale: true, predicate: query =>
+          !query.state.error || !(query.state.error instanceof ReadError) ||
+          query.state.error.retryAt <= Date.now()
+        }, { cancelRefetch: false });
+      }
+    }
+    function visible() { if (document.visibilityState === 'visible') void resume(); }
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      active = false;
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', visible);
+      void client.cancelQueries();
+      client.clear();
+    };
+  }, [actions, client, scope]);
+
+  return (
+    <QueryClientProvider client={client}>
+      <VehicleContext.Provider value={{ accountId: scope.accountId, read, selected, select, online }}>
+        {children}
+      </VehicleContext.Provider>
+    </QueryClientProvider>
+  );
+}
+
+function Navigation() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Navigasi utama" className={styles.navigation}>
+      {sections.map(section => {
+        const href = prefix + '/' + section.slug;
+        return (
+          <Link href={href} key={section.slug} aria-current={path === href ? 'page' : undefined}
+            className={'glyph' in section ? undefined : styles.desktopOnly}>
+            {'glyph' in section && <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"
+              stroke="currentColor" fill="none" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+              <path d={section.glyph} />
+            </svg>}
+            {section.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function PageSkeleton({ text = 'Memuat data…' }: { text?: string }) {
+  return <div className={styles.wait}>
+    <p role="status">{text}</p>
+    <div className={styles.skeleton} aria-hidden="true"><span /><span /><span /></div>
+  </div>;
+}
+
+export default function AppShell({ children }: { children: ReactNode }) {
+  const { view, scope, actions, canRetry, revoking } = useRiderSession();
+  return (
+    <div className={styles.shell}>
+      <a href="#konten" className={styles.skip}>Ke konten utama</a>
+      <aside className={styles.rail}>
+        <Link href={prefix + '/beranda'} className={styles.brand} aria-label="Motiva, Beranda" />
+        <Navigation />
+      </aside>
+      <main id="konten" className={styles.main} tabIndex={-1}>
+        {view === 'rider' && scope ? (
+          <RiderData key={scope.sessionId} scope={scope} actions={actions}>
+            {children}
+            <div className={styles.accountActions}>
+              <Link href={prefix + '/sesi'}>Status sesi</Link>
+              <Button variant="secondary" onClick={() => actions.current.logout()}>Keluar</Button>
+            </div>
+          </RiderData>
+        ) : (
+          <section className={styles.card}>
+            <h1>Pratinjau rider</h1>
+            {view === 'checking' ? <PageSkeleton text="Memeriksa sesi…" /> : (
+              <>
+                <p role="status">{{
+                  'signed-out': 'Belum ada sesi aktif.', workshop: 'Sesi bengkel aktif.',
+                  restricted: 'Sesi ini tidak memiliki akses rider.',
+                  unavailable: 'Sesi belum dapat diperiksa. Periksa koneksi dan coba lagi.',
+                  fallback: 'Preview anonim. Pemulihan sesi memerlukan Web Locks dan penyimpanan browser.',
+                  pending: 'Pencabutan sesi belum terkonfirmasi.', revoked: 'Sesi telah dicabut.',
+                  rider: 'Sesi belum dapat diperiksa.',
+                }[view]}</p>
+                {view === 'workshop' ? <a href="/workshop">Buka portal bengkel</a> : <a href="/">Buka Motiva lama</a>}
+                {view === 'unavailable' && <Button variant="secondary" onClick={() => void actions.current.restore()}>Coba lagi</Button>}
+                {view === 'pending' && revoking && <p role="status">Meminta pencabutan sesi…</p>}
+                {view === 'pending' && canRetry && <Button variant="secondary" onClick={() => actions.current.retry()}>Coba lagi pencabutan</Button>}
+              </>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

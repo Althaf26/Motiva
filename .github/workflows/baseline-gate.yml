@@ -1,5 +1,5 @@
 name: Gate Motiva
-run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.4 · Sesi dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.4 · App Shell dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
@@ -157,4 +157,14 @@ jobs:
           }
           JS
             node "$GITHUB_WORKSPACE/gate/.github/scripts/session-smoke.cjs"
+            node --input-type=module <<'JS'
+          import { PrismaClient } from '@prisma/client'
+          const db = new PrismaClient()
+          try {
+            await db.user.update({ where: { email: 'session-rider-a@example.test' }, data: { email: 'shell-rider-a@example.test' } })
+          } finally {
+            await db.$disconnect()
+          }
+          JS
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/app-shell-smoke.cjs"
           fi

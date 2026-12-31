@@ -1,0 +1,158 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Button } from '@/rider/components/Controls';
+import { PageSkeleton, useVehicleContext } from './AppShell';
+import { dashboardOptions, denied, ReadError, type Vehicle, vehicleListOptions } from './queries';
+import { prefix, sections } from './routes';
+import { resolveVehicle } from './vehicle-context';
+import styles from './app-shell.module.css';
+
+const km = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+const clock = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+const statusText: Record<string, string> = {
+  overdue: 'Lewat jatuh tempo', due: 'Jatuh tempo', soon: 'Segera servis',
+};
+
+type FetchState = { isFetching: boolean; dataUpdatedAt: number; error: unknown; refetch: () => unknown };
+
+function UpdateStatus({ query, resource, online }: { query: FetchState; resource: string; online: boolean }) {
+  const { isFetching, dataUpdatedAt, error, refetch } = query;
+  const retryAt = error instanceof ReadError ? error.retryAt : 0;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const current = Date.now();
+    setNow(current);
+    if (retryAt <= current) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(retryAt - current, 2147483647));
+    return () => window.clearTimeout(timer);
+  }, [retryAt, now < retryAt]);
+  if (denied(error)) return <p role="alert">{resource} tidak tersedia atau tidak dapat diakses.</p>;
+  const time = dataUpdatedAt ? clock.format(dataUpdatedAt) : undefined;
+  if (!online || error) return (
+    <div className={styles.message}>
+      <p role="status">
+        {!online ? (time ? 'Offline.' : 'Data belum tersedia saat offline.') : isFetching ? 'Mencoba lagi…' : resource + ' belum dapat diperbarui.'}
+        {time && ' Data terakhir ' + time + '.'}
+        {retryAt > now && ' Coba lagi setelah ' + clock.format(retryAt) + '.'}
+      </p>
+      {online && <Button variant="tertiary" compact disabled={isFetching || retryAt > now}
+        onClick={() => { if (Date.now() >= retryAt) void refetch(); }}>Coba lagi {resource.toLowerCase()}</Button>}
+    </div>
+  );
+  return isFetching && time ? <p className={styles.note} role="status">Memperbarui {resource.toLowerCase()}…</p> : null;
+}
+
+function vehicleLabel(vehicle: Vehicle) {
+  return [vehicle.nickname || vehicle.model, vehicle.plateNumber].filter(Boolean).join(' · ');
+}
+
+function VehiclePicker({ items, id, choose }: {
+  items: Vehicle[];
+  id: string | null;
+  choose: (id: string) => void;
+}) {
+  return (
+    <div className={styles.picker}>
+      <label htmlFor="motor-aktif">Kendaraan aktif</label>
+      <select id="motor-aktif" value={id ?? ''} onChange={event => choose(event.target.value)}>
+        {id === null && <option value="" disabled>Pilih kendaraan</option>}
+        {items.map(item => <option key={item.id} value={item.id}>{vehicleLabel(item)}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function Dashboard({ vehicle }: { vehicle: Vehicle }) {
+  const { accountId, read, online } = useVehicleContext();
+  const query = useQuery(dashboardOptions(accountId, vehicle.id, read));
+  const snapshot = denied(query.error) ? undefined : query.data;
+  return (
+    <div className={styles.dashboard} aria-label="Ringkasan kendaraan">
+      <p data-testid="active-vehicle" className={styles.note}>{vehicleLabel(vehicle)}</p>
+      {!snapshot && !query.error && online && <PageSkeleton text="Memuat ringkasan kendaraan…" />}
+      <UpdateStatus query={query} resource="Ringkasan" online={online} />
+      {snapshot && (
+        <>
+          <div className={styles.metric}><span>Odometer</span><strong>{km.format(snapshot.vehicle.currentOdometer)} km</strong></div>
+          <h2>Perlu perhatian</h2>
+          {snapshot.maintenanceSummary.attentionIds.length ? (
+            <ul className={styles.rows}>
+              {snapshot.components.filter(item => snapshot.maintenanceSummary.attentionIds.includes(item.id))
+                .slice(0, 2).map(item => (
+                  <li key={item.id}>
+                    <span>{item.customName}</span>
+                    <strong>{statusText[item.maintenance.status] ?? 'Perlu perhatian'}</strong>
+                  </li>
+                ))}
+            </ul>
+          ) : <p className={styles.note}>Belum ada tindakan yang perlu perhatian.</p>}
+        </>
+      )}
+      {denied(query.error) && <Link href={prefix + '/garasi'}>Pilih kendaraan di Garasi</Link>}
+    </div>
+  );
+}
+
+function LinksFromHome() {
+  return <div className={styles.homeLinks}>
+    <Link href={prefix + '/pengingat'}>Semua pengingat</Link>
+    <Link href={prefix + '/profil'}>Profil</Link>
+  </div>;
+}
+
+function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
+  const { accountId, read, selected, select, online } = useVehicleContext();
+  const params = useSearchParams();
+  const path = usePathname();
+  const router = useRouter();
+  const query = useQuery(vehicleListOptions(accountId, read));
+  const list = denied(query.error) ? undefined : query.data;
+  const explicit = params.get('kendaraan');
+  const target = list ? resolveVehicle(list, explicit, selected) : null;
+  const unavailable = !!target && 'unavailable' in target;
+  const current = target && 'id' in target ? list?.find(item => item.id === target.id) : undefined;
+  const title = section === 'beranda' ? 'Beranda' : 'Garasi';
+
+  function choose(id: string) {
+    select(id);
+    if (explicit !== null) {
+      const next = new URLSearchParams(params);
+      next.delete('kendaraan');
+      router.replace(path + (next.size ? '?' + next.toString() : ''), { scroll: false });
+    }
+  }
+  return (
+    <section className={styles.card}>
+      <h1>{title}</h1>
+      <UpdateStatus query={query} resource="Daftar kendaraan" online={online} />
+      {!list && !query.error && online && <PageSkeleton text="Memuat daftar kendaraan…" />}
+      {unavailable && <p role="alert">Kendaraan pada tautan tidak tersedia. Pilih kendaraan lain.</p>}
+      {list && list.length === 0 && <><p>Belum ada kendaraan.</p><a href="/#garage">Buka Garasi Motiva lama</a></>}
+      {section === 'beranda' && current && <Dashboard vehicle={current} />}
+      {list && list.length > 0 && <VehiclePicker items={list} id={current?.id ?? null} choose={choose} />}
+      {section === 'garasi' && list && (
+        <ul className={styles.rows}>
+          {list.map(item => <li key={item.id}>
+            <span>{vehicleLabel(item)}</span>
+            {item.isPrimary && <strong>Motor utama</strong>}
+          </li>)}
+        </ul>
+      )}
+      {section === 'beranda' && <LinksFromHome />}
+    </section>
+  );
+}
+
+export default function RiderSection({ section }: { section: typeof sections[number]['slug'] }) {
+  if (section === 'beranda' || section === 'garasi') return <VehiclePage section={section} />;
+  const item = sections.find(entry => entry.slug === section)!;
+  return <section className={styles.card}>
+    <h1>{item.label}</h1>
+    <p>Modul ini belum tersedia di preview rider.</p>
+    <a href={'legacy' in item ? item.legacy : '/'}>Buka Motiva lama</a>
+  </section>;
+}

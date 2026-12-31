@@ -1,6 +1,6 @@
 # Motiva Frontend Development Starter Kit V2
 
-Phase 7.4 dalam pembahasan. Lihat [exit gate Phase 7.3](PHASE_7_3_EXIT_REVIEW.md), [usulan sesi dan cache Phase 7.4](PHASE_7_4_SESSION_CACHE_DISCUSSION.md) dan [roadmap](FRONTEND_ROADMAP.md). Catatan persiapan di bawah merekam kondisi Phase 6.10. Untuk room Codex lokal, pilih folder project Motiva.
+Paket sesi Phase 7.4 lulus CI. Lihat [bukti paket sesi](PHASE_7_4_SESSION_IMPLEMENTATION.md), [pembahasan navigasi, kendaraan dan cache](PHASE_7_4_NAVIGATION_VEHICLE_CACHE_DISCUSSION.md) dan [roadmap](FRONTEND_ROADMAP.md). Catatan persiapan di bawah merekam kondisi Phase 6.10. Untuk room Codex lokal, pilih folder project Motiva.
 
 ## Read order
 

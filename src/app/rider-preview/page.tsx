@@ -104,6 +104,7 @@ export default function Foundations() {
         <RecordingThemePreview />
         <ComponentPreview />
         <a className={styles.sessionLink} href="/rider-preview/sesi">Pratinjau sesi rider</a>
+        <a className={styles.sessionLink} href="/rider-preview/beranda">Pratinjau App Shell</a>
       </main>
     </div>
   );

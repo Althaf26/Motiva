@@ -195,6 +195,7 @@
 }
 
 .sessionLink {
+  margin-inline-end: var(--space-16);
   display: inline-flex;
   align-items: center;
   min-height: var(--control-target);

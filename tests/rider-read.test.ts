@@ -60,3 +60,22 @@ test('retry policy honors permanent failures, offline, and Retry-After', async (
     assert.equal(shouldRetry(0, new ReadError(status), false), false);
   }
 });
+
+test('a private response that arrives after the session is gone is discarded', async t => {
+  const { privateRead } = await import('../src/rider/app/private-read');
+  const { z } = await import('zod');
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: true } });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(globalThis, 'navigator', descriptor);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+  });
+  let token: string | undefined = 'fixture';
+  let complete!: (response: Response) => void;
+  t.mock.method(globalThis, 'fetch', () => new Promise<Response>(resolve => { complete = resolve; }));
+  const read = privateRead(() => token, async () => false, () => {}, new AbortController().signal);
+  const pending = read('/vehicles', z.array(z.string()));
+  token = undefined;
+  complete(Response.json({ success: true, data: ['old-session-row'] }));
+  await assert.rejects(pending, { status: 401 });
+});

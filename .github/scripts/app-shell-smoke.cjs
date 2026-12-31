@@ -148,6 +148,8 @@ async function run(browser) {
       }
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await link('Beranda').focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
       assert.ok(await link('Beranda').evaluate(el => el.matches(':focus-visible')));
       assert.ok(await page.getByRole('link', {name:'Semua pengingat'}).isVisible());
       assert.ok(await page.locator('main').getByRole('link', {name:'Profil', exact:true}).isVisible());

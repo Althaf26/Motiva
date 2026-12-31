@@ -34,14 +34,21 @@ async function request(body: Record<string, unknown>): Promise<Result> {
   return payload.data;
 }
 
-export function AuthPageFrame({ title, children }: { title: string; children: ReactNode }) {
-  return <main className={styles.page}>
-    <div className={styles.content}>
+export function AuthPageFrame({ title, back, children }: { title: string; back?: string; children: ReactNode }) {
+  return <div className={styles.page}>
+    <header className={styles.header}>
       <a href={prefix + '/beranda'} className={styles.brand} aria-label="Motiva, Beranda" />
+      {back && <a href={back}>Kembali</a>}
+    </header>
+    <main className={styles.content}>
       <h1>{title}</h1>
       {children}
-    </div>
-  </main>;
+    </main>
+  </div>;
+}
+
+export function AuthPrimaryLink({ href, children }: { href: string; children: ReactNode }) {
+  return <a href={href} className={styles.primaryLink}>{children}</a>;
 }
 
 export default function EmailForm({ page }: { page: EmailPage }) {
@@ -180,7 +187,7 @@ export default function EmailForm({ page }: { page: EmailPage }) {
   const requirePassword = page === 'masuk' || page === 'daftar' || (linkPage && needsPassword);
   const title = mode === 'sent' ? 'Periksa email' : mode === 'done'
     ? page === 'verifikasi' ? 'Email terverifikasi' : 'Kata sandi diubah' : titles[page];
-  return <AuthPageFrame title={title}>
+  return <AuthPageFrame title={title} back={page === 'masuk' ? prefix + '/beranda' : prefix + '/masuk'}>
     {error && <p className={styles.notice} role="alert" tabIndex={-1} ref={alert}>{error}</p>}
     {mode === 'checking' && <p role="status">Memeriksa tautan…</p>}
     {mode === 'invalid' && <>
@@ -197,6 +204,8 @@ export default function EmailForm({ page }: { page: EmailPage }) {
       </div>
     </>}
     {mode === 'form' && <form ref={form} className={styles.form} onSubmit={submit}>
+      {page === 'daftar' && <p>Email ini akan digunakan untuk memverifikasi akunmu.</p>}
+      {page === 'masuk' && <p>Gunakan akun Motiva untuk melanjutkan.</p>}
       {page === 'verifikasi' && !needsPassword && <p>Konfirmasi alamat email untuk mengaktifkan akun.</p>}
       {page === 'lupa-password' && <p>Gunakan email akun Motiva untuk meminta tautan pemulihan.</p>}
       {requireEmail && <TextField label="Email" name="email" type="email" autoComplete="email"
@@ -206,17 +215,17 @@ export default function EmailForm({ page }: { page: EmailPage }) {
         hint={page !== 'masuk' ? 'Minimal 8 karakter.' : undefined} error={fields.password} required maxLength={256} />}
       {page === 'reset-password' && needsPassword && <TextField label="Ulangi kata sandi baru"
         name="confirmation" type="password" autoComplete="new-password" error={fields.confirmation} required maxLength={256} />}
-      <Button type="submit"  loadingLabel={pending ? 'Memproses…' : undefined}>{submitLabels[page]}</Button>
+      <Button type="submit" loadingLabel={pending ? 'Memproses…' : undefined}>{submitLabels[page]}</Button>
     </form>}
     {mode === 'done' && <>
       <p role="status" tabIndex={-1} ref={status}>{page === 'verifikasi'
         ? 'Akun siap dipakai.' : 'Gunakan kata sandi baru saat masuk.'}</p>
-      <a href={destination}>{destination.endsWith('/masuk') ? 'Masuk' : 'Lanjutkan'}</a>
+      <AuthPrimaryLink href={destination}>{destination.endsWith('/masuk') ? 'Masuk' : 'Lanjutkan'}</AuthPrimaryLink>
     </>}
     {mode !== 'done' && <div className={styles.links}>
       {page === 'masuk'
         ? <><a href={prefix + '/daftar'}>Daftar dengan email</a><a href={prefix + '/lupa-password'}>Lupa kata sandi?</a></>
-        : <a href={prefix + '/masuk'}>Masuk</a>}
+        : <a href={prefix + '/masuk'}>{page === 'daftar' ? 'Sudah punya akun' : 'Masuk'}</a>}
       <a href="/">Bantuan masuk di Motiva lama</a>
     </div>}
   </AuthPageFrame>;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AuthPageFrame } from '@/rider/auth/EmailForm';
+import { AuthPageFrame, AuthPrimaryLink } from '@/rider/auth/EmailForm';
 import { Button } from '@/rider/components/Controls';
 import { prefix } from '@/rider/app/routes';
 import { useRiderSession } from '@/rider/session/use-rider-session';
@@ -56,9 +56,10 @@ export default function OnboardingPage() {
           <Button onClick={() => { setState('loading'); setReload(value => value + 1); }}>Coba lagi</Button>
         </> : <>
           <p>Tambahkan motor untuk melihat jadwal perawatan. Kamu juga bisa melakukannya nanti.</p>
-          <a href="/#garage">Tambah motor</a>
+          <p>Nomor telepon opsional di Profil.</p>
+          <AuthPrimaryLink href="/#garage">Tambah motor</AuthPrimaryLink>
           {error && <p role="alert">{error}</p>}
-          <Button variant="secondary" loadingLabel={saving ? 'Menyimpan…' : undefined} onClick={() => void skip()}>Nanti saja</Button>
+          <Button variant="tertiary" loadingLabel={saving ? 'Menyimpan…' : undefined} onClick={() => void skip()}>Nanti saja</Button>
         </>}
   </AuthPageFrame>;
 }

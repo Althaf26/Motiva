@@ -144,6 +144,15 @@ async function run(browser) {
   assert.equal((await body(owner.request, 'verify', { token: tokenFrom(expiredLink), startSession: true })).status(), 410);
   assert.equal(await db.user.count({ where: { email: expired } }), 0);
 
+  const replaced = 'email-replaced@example.test';
+  const replacement = 'email-replacement@example.test';
+  assert.equal((await body(owner.request, 'register', { email: replaced, password: oldPassword })).status(), 202);
+  const oldLink = await mail(replaced);
+  assert.equal((await body(owner.request, 'register', { email: replacement, password: oldPassword })).status(), 202);
+  const newLink = await mail(replacement);
+  assert.equal((await body(owner.request, 'inspect', { purpose: 'verify', token: tokenFrom(oldLink) })).status(), 410);
+  assert.equal((await body(owner.request, 'inspect', { purpose: 'verify', token: tokenFrom(newLink) })).status(), 200);
+
   // A dual-method workshop fixture proves account-wide revocation and OTP re-entry.
   const workshop = await db.user.findUniqueOrThrow({ where: { email: 'mitra@example.test' } });
   const shopEmail = 'email-workshop@example.test';

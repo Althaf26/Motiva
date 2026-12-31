@@ -21,7 +21,7 @@ const dashboard = z.object({
 });
 
 export type Vehicle = z.infer<typeof vehicle>;
-export type Read = <T>(path: string, schema: z.ZodType<T>, signal: AbortSignal) => Promise<T>;
+export type Read = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
 
 export class ReadError extends Error {
   constructor(readonly status: number, readonly retryAt = 0, message = 'Data belum dapat dimuat.') {
@@ -55,7 +55,7 @@ export function vehicleListOptions(account: string, read: Read) {
   return queryOptions({
     queryKey: [account, 'account', 'vehicles', { attention: false }],
     staleTime: freshness.vehicles,
-    queryFn: ({ signal }) => read('/vehicles', z.array(vehicle), signal),
+    queryFn: () => read('/vehicles', z.array(vehicle)),
   });
 }
 
@@ -63,8 +63,8 @@ export function dashboardOptions(account: string, id: string, read: Read) {
   return queryOptions({
     queryKey: [account, 'vehicle', id, 'dashboard'],
     staleTime: freshness.dashboard,
-    queryFn: async ({ signal }) => {
-      const result = await read('/vehicles/' + encodeURIComponent(id) + '/dashboard', dashboard, signal);
+    queryFn: async () => {
+      const result = await read('/vehicles/' + encodeURIComponent(id) + '/dashboard', dashboard);
       if (result.vehicle.id !== id) throw new ReadError(404);
       return result;
     },

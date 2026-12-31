@@ -33,6 +33,8 @@ function RiderData({ scope, actions, children }: {
   children: ReactNode;
 }) {
   const [client] = useState(createReadClient);
+  const [lifetime] = useState(() => new AbortController());
+  const mounts = useRef(0);
   const [selected, select] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const verification = useRef<Promise<boolean> | null>(null);
@@ -41,17 +43,19 @@ function RiderData({ scope, actions, children }: {
       () => actions.current.credential(scope),
       () => actions.current.restore(true),
       () => actions.current.invalidate(scope),
+      lifetime.signal,
     );
-    return async (path, schema, signal) => {
+    return async (path, schema) => {
       if (verification.current && !(await verification.current)) {
         throw new ReadError(0, 0, 'Sesi belum dapat diperiksa.');
       }
-      return request(path, schema, signal);
+      return request(path, schema);
     };
-  }, [scope, actions]);
+  }, [scope, actions, lifetime]);
 
   useEffect(() => {
     let active = true;
+    const mount = ++mounts.current;
     setOnline(navigator.onLine);
     function offline() { setOnline(false); }
     async function resume() {
@@ -77,10 +81,17 @@ function RiderData({ scope, actions, children }: {
       window.removeEventListener('offline', offline);
       window.removeEventListener('online', resume);
       document.removeEventListener('visibilitychange', visible);
-      void client.cancelQueries();
-      client.clear();
+      // Strict Mode can repeat the effect within the same session. Share the
+      // pending reads on that replay, and dispose when this provider leaves.
+      queueMicrotask(() => {
+        if (mounts.current === mount) {
+          lifetime.abort();
+          void client.cancelQueries();
+          client.clear();
+        }
+      });
     };
-  }, [actions, client, scope]);
+  }, [actions, client, scope, lifetime]);
 
   return (
     <QueryClientProvider client={client}>

@@ -4,8 +4,9 @@ export function privateRead(
   credential: () => string | undefined,
   restore: () => Promise<boolean>,
   invalidate: () => void,
+  signal: AbortSignal,
 ): Read {
-  return async (path, schema, signal) => {
+  return async (path, schema) => {
     const expectCredential = () => {
       signal.throwIfAborted();
       const current = credential();

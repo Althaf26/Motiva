@@ -114,7 +114,7 @@ function Navigation() {
       root.style.setProperty('--rider-bottom-nav-height', Math.ceil(height) + 'px');
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(nav);
+    observer.observe(nav, { box: 'border-box' });
     measure();
     return () => {
       observer.disconnect();

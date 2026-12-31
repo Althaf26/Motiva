@@ -1,6 +1,6 @@
 # Review exit gate Phase 7.4
 
-**Rekomendasi: tahan penutupan exit gate teknis.** Dua paket lulus CI dan siap menjadi dasar pembahasan Phase 7.5. Review keyboard tambahan menemukan bahwa bottom nav dapat menutupi kontrol yang sedang menerima fokus. Perbaiki dan uji ulang di Phase 7.4 sebelum menutup gate. [Definition of Done dan roadmap](FRONTEND_ROADMAP.md#definition-of-done-per-task)
+**Temuan fokus yang menahan exit gate sudah lulus uji ulang.** Review awal menemukan kontrol yang tertutup bottom nav. Perbaikan E-10n sudah lulus lokal dan CI pada ketiga konfigurasi. Hasil ini siap ditinjau Altop untuk penutupan teknis Phase 7.4. [Definition of Done dan roadmap](FRONTEND_ROADMAP.md#definition-of-done-per-task)
 
 ## Bukti yang diverifikasi
 
@@ -9,7 +9,7 @@
 | Sesi dan coexistence | Run 52661148798 lulus pada `e253f47`. Run App Shell mengulang refresh/logout dua tab, kehilangan respons logout, retry manual, reconnect tanpa retry otomatis, fallback anonim dan pemeriksaan worker legacy. [CI sesi](https://github.com/Althaf26/Motiva/actions/runs/52661148798) |
 | Shell, konteks dan cache baca | Run 53047529423 lulus pada `8cea2a3`. Build, typecheck, 46 operasi API, 50 unit, 3 DOM, 11 integrasi DB dan 84 HTTP. Browser menguji Back/Forward, reuse cache fresh, satu refetch stale, A → B → A, deep link tidak valid, nol penulisan kendaraan dan isolasi sesi. Cold offline recovery dan 404 disimulasikan dalam browser. [CI App Shell](https://github.com/Althaf26/Motiva/actions/runs/53047529423) |
 | Portal bengkel | Log CI terakhir mengonfirmasi login bengkel, persetujuan QR oleh rider, penyelesaian servis, dan pembacaan ulang tepat satu catatan. [Bukti pengujian paket](PHASE_7_4_APP_SHELL_IMPLEMENTATION.md#integrasi-github-actions) |
-| Revisi dan integritas | HEAD dan branch remote menunjuk `544f361`, dengan perubahan dokumen saja sejak revisi aplikasi yang diuji `8cea2a3`. Remote `main` masih di `dbd8bff`. `verify_starter.py` lulus untuk 671 artefak termasuk 654 PNG. Native SHA-256 `d0d63665ecd9f9609c077d17db0e5b25474fba63dcc6d6166c669540571b157e`. |
+| Revisi dan integritas | Saat review awal, branch remote menunjuk `544f361`, dengan perubahan dokumen saja sejak revisi aplikasi yang diuji `8cea2a3`. Remote `main` tetap di `dbd8bff`. `verify_starter.py` lulus untuk 671 artefak termasuk 654 PNG. Native SHA-256 `d0d63665ecd9f9609c077d17db0e5b25474fba63dcc6d6166c669540571b157e`. |
 
 ## Kesesuaian App Shell dengan freeze
 
@@ -29,6 +29,14 @@ Pengujian ulang Chromium 158.0.8127.18 pada build produksi terisolasi memakai fi
 | 390×844, 768×1024, 1024×768, 1440×900 | Urutan Tab yang diuji tidak menemukan kontrol tertutup bottom nav. |
 
 CI sebelumnya memeriksa `:focus-visible` pada tautan navigasi. Temuan baru muncul ketika Tab bergerak dari navigasi ke konten dan aksi sesi. Acceptance perbaikan adalah seluruh kontrol berfokus terlihat dan dapat diaktifkan lewat keyboard di ketiga viewport yang gagal, termasuk saat Tab dan Shift+Tab melewati batas antara konten dan navigasi. Temuan merujuk SC-09-06 serta DEV-QA-15/16. [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv) · [Backlog kanonik](../handoff/Motiva-Development-Backlog-V1.csv)
+
+### Uji ulang perbaikan · E-10n
+
+App Shell mengukur tinggi aktual bottom nav, termasuk padding safe area yang dilaporkan browser. Tinggi ini menentukan ruang gulir untuk fokus dan ruang kosong setelah konten pada mode mobile. [Implementasi](../../src/rider/app/AppShell.tsx) · [Aturan scroll](../../src/rider/app/app-shell.module.css)
+
+Tes regresi gagal pada kode lama di 320×568. Pada build produksi terisolasi `76fe815`, Chromium lokal 158.0.8127.18 lulus untuk Tab dan Shift+Tab pada 320×568 terang, 568×320 gelap, serta 320×330 gelap dengan teks CSS 200% dan jarak teks diperbesar. Setiap arah memeriksa lima kontrol: Kendaraan aktif, Semua pengingat, Profil, Status sesi dan Keluar. Kontrol yang berfokus berada di atas bottom nav dan status fokus terlihat. Build, typecheck, 50 tes unit, 3 tes DOM, 46 operasi API dan verifier freeze juga lulus. Tangkapan ada di direktori bukti lokal `app-shell/exit-review/fixed/`. [Tes fokus](../../.github/scripts/app-shell-focus.cjs)
+
+[CI 53048694765](https://github.com/Althaf26/Motiva/actions/runs/53048694765) lulus pada `76fe815`, dengan Chromium 145.0.7632.6 dan PostgreSQL/PostGIS disposable. Ketiga konfigurasi fokus lulus dalam kedua arah. Smoke `/workshop` mengonfirmasi login, persetujuan QR dan pembacaan ulang tepat satu catatan servis. Gate juga meluluskan 50 unit, 3 DOM, 11 integrasi DB, 84 HTTP, smoke sesi dua tab serta App Shell.
 
 ## Kesiapan Phase 7.5
 

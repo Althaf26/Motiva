@@ -88,3 +88,22 @@ Acceptance yang perlu disepakati mencakup dua kendaraan dari entri sama, perubah
 | UI dan regresi | Uji 320/390/768/1024/1440 px, keyboard Tab/Shift+Tab, error inline dan status review/submit di browser. Jalankan CI dengan fixture terisolasi, termasuk OTP, QR dan histori `/workshop`, serta jalur servis/trip untuk motor berodometer diketahui. DEV-QA-11/20 tetap mengikuti bukti sumber dan aset per entri. |
 
 Registri provenance masih kosong saat pembahasan. Fixture sintetis dapat membuktikan perilaku wizard di CI. Tayangnya entri katalog memerlukan persetujuan Altop per entri sesuai E-08. Arsip/pulihkan, pengaitan kendaraan manual existing ke katalog, pembaruan preset pada kendaraan existing, koreksi odometer historis dan pergantian meter mengikuti paket terpisah. [Registri provenance](../handoff/Motiva-Catalog-Provenance-Template.csv) · [Backlog kanonik](../handoff/Motiva-Development-Backlog-V1.csv)
+
+## Bukti paket pertama · E-08c
+
+Wizard bersama tersedia di `/rider-preview/garasi/tambah` dari Garasi dan onboarding. Pilihan merek, model, tahun dan varian tampil bertingkat dalam satu formulir dengan langkah Review tersendiri. Preview memakai komponen dan token DS V2 di App Shell. Onboarding dan wizard memakai sesi App Shell yang sama saat navigasi. Ekspor freeze menempatkan pemilihan model dan varian di layar terpisah. Tautan Garasi lama tetap tersedia selama coexistence. [Wizard](../../src/rider/app/GarageWizard.tsx) · [Kontrak API](../garage.md)
+
+Server menyimpan draf non-sensitif per akun, mengikat konfirmasi ke versi dan intent review, serta menyediakan bukti untuk memulihkan hasil commit. Migrasi aditif memakai status odometer eksplisit di samping penyimpanan numerik legacy. DTO menyembunyikan nilai internal kendaraan `unknown`. Pembacaan pertama menetapkan baseline dengan delta nol. Acuan perawatan tetap mengikuti bukti jarak dan tanggal masing-masing. [Transaksi Tambah motor](../../src/lib/garage-setup.ts) · [Baseline odometer](../../src/lib/garage.ts)
+
+| Cakupan | Bukti |
+|---|---|
+| Integritas freeze | `python3 docs/development/verify_starter.py` lulus. 671 artefak terverifikasi, termasuk 654 PNG. |
+| Pemeriksaan lokal | `npm run check:api`, `npm run typecheck`, `npm test` dan `npm run test:client`. 52 operasi API terpetakan, 54 unit test dan 3 tes DOM legacy lulus. |
+| SC-02 dan SC-08 · katalog, operasi dan draf | Tes HTTP memakai entri katalog sintetis, dua akun, konflik revisi, penggantian preset, dua submit, bukti commit, operasi kedaluwarsa dan draf kedaluwarsa. Pemeriksaan Chromium dengan API tiruan di macOS menguji navigasi onboarding dengan satu refresh sesi, error inline, reflow pada 320/390/768/1024/1440 px, serta Tab dan Shift+Tab pada 390 px. |
+| SC-04-05, SC-05-08 dan SC-07-01 · kompatibilitas | Tes HTTP memeriksa `unknown` dan nol, guard servis/trip/estimasi, dua pembacaan pertama yang bersaing dan Trip setelah baseline. Tes PostGIS menguji grant bengkel yang tetap aktif saat penyelesaian servis ditahan, serta kalender yang tetap terkirim ketika pengingat jarak dilewati. |
+
+Registri provenance masih kosong. Publikasi entri dan foto, pemeriksaan perangkat fisik dan pembaca layar, serta kasus matriks yang melampaui bukti di atas tetap terbuka. Penyimpanan `unknown` default nonaktif dan diaktifkan dalam fixture terisolasi. [Registri provenance](../handoff/Motiva-Catalog-Provenance-Template.csv) · [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv)
+
+### Hasil CI
+
+GitHub Actions lulus pada revisi aplikasi `7ed840a` di Ubuntu x64 dengan Node 22, PostGIS dan Chromium 145.0.7632.6. Gate mencatat 54 unit test, 3 tes DOM legacy, 12 tes integrasi DB dan 132 pemeriksaan HTTP. Browser memverifikasi draf dan skip lintas pintu masuk, Tab dan Shift+Tab, reflow pada lima lebar, respons hilang setelah commit, pembacaan pertama nol, serta OTP–QR–penyelesaian servis–baca ulang histori di `/workshop`. Tahap browser memakai provider fixture. [Run GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53133374736)

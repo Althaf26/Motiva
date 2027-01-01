@@ -158,12 +158,13 @@ export default function GarageWizard() {
   const params = useSearchParams()
   const fromOnboarding = params.get('asal') === 'onboarding'
   const requested = steps.find(value => value === params.get('langkah'))
+  const manualRequested = params.get('langkah') === 'manual'
   const recoveryKey = 'motiva.garage.operation.' + accountId
   const heading = useRef<HTMLHeadingElement>(null)
   const busyRef = useRef(false)
   const [data, setData] = useState<Data>()
   const [draft, setDraft] = useState<Draft | null>(null)
-  const [mode, setMode] = useState<Mode>('manual')
+  const [draftMode, setDraftMode] = useState<Mode>('manual')
   const [selection, setSelection] = useState<CatalogSelection>({})
   const [presetId, setPresetId] = useState('')
   const [name, setName] = useState('')
@@ -198,7 +199,7 @@ export default function GarageWizard() {
       setData(loaded)
       setDraft(loaded.draft)
       setResumable(!!loaded.draft)
-      setMode(loaded.draft?.selection.path === 'manual' || !loaded.catalog.length ? 'manual' : 'catalog')
+      setDraftMode(loaded.draft?.selection.path === 'manual' || !loaded.catalog.length ? 'manual' : 'catalog')
       setSelection(savedSelection(loaded))
       setPresetId(loaded.draft?.selection.presetVersionId ?? '')
     } catch (failure) {
@@ -224,6 +225,7 @@ export default function GarageWizard() {
   }
 
   const catalog = data?.catalog ?? []
+  const mode = !catalog.length || manualRequested ? 'manual' : requested ? 'catalog' : draftMode
   const row = selection.entry
   const limit = availableStep(selection)
   const step = requested && steps.indexOf(requested) <= steps.indexOf(limit) ? requested : limit
@@ -235,7 +237,7 @@ export default function GarageWizard() {
     heading.current?.focus()
   }, [title])
 
-  function navigate(next: CatalogStep | null, replace = false) {
+  function navigate(next: CatalogStep | 'manual' | null, replace = false) {
     const url = new URL(window.location.href)
     if (next) url.searchParams.set('langkah', next)
     else url.searchParams.delete('langkah')
@@ -272,6 +274,7 @@ export default function GarageWizard() {
       await saveDraft('details', 'catalog', next, next.entry && next.entry.id === row?.id ? chosenPreset : null)
       if (row?.id !== next.entry?.id) setPresetId('')
       setSelection(next)
+      setDraftMode('catalog')
       setReview(undefined)
       navigate(steps[Math.min(steps.indexOf(activeStep) + 1, steps.indexOf(availableStep(next)))])
     })
@@ -280,11 +283,10 @@ export default function GarageWizard() {
   function openManual() {
     void perform('Menyimpan pilihan…', async () => {
       await saveDraft('details', 'manual', {}, null)
-      setMode('manual')
+      setDraftMode('manual')
       setReview(undefined)
-      setSelection({})
       setPresetId('')
-      navigate(null)
+      navigate('manual')
     })
   }
 
@@ -387,13 +389,13 @@ export default function GarageWizard() {
     {data && resumable && !review && <div className={wizard.actions}>
       <Button disabled={recoveryBlocksEdit} onClick={() => {
         setResumable(false)
-        navigate(mode === 'catalog' ? limit : null, true)
+        navigate(draftMode === 'catalog' ? limit : null, true)
         requestAnimationFrame(() => heading.current?.focus())
       }}>Lanjutkan draf</Button>
       {!recovery && draft && <ConfirmDialog trigger="Mulai ulang" title="Hapus draf Tambah motor?"
         confirmLabel="Hapus draf" destructive onConfirm={() => void perform('Menghapus draf…', async () => {
           await send(endpoint, { action: 'restart', expected: draftRef(draft) })
-          setDraft(null); setSelection({}); setPresetId(''); navigate(null, true)
+          setDraft(null); setSelection({}); setPresetId(''); setDraftMode(catalog.length ? 'catalog' : 'manual'); navigate(null, true)
           setName(''); setYear(''); setVariant(''); setType(''); setReading(''); setUnknown(false); setResumable(false)
         })}><p>Pilihan yang tersimpan di draf akan dihapus.</p></ConfirmDialog>}
     </div>}
@@ -407,7 +409,7 @@ export default function GarageWizard() {
           <Button variant="secondary" disabled={!!recovery} onClick={() => navigate('varian')}>Ubah pilihan katalog</Button>
         </> : <>
           {catalog.length ? <Button variant="secondary" disabled={!!recovery} onClick={() => {
-            setMode('catalog'); setPresetId(''); navigate('merek')
+            setPresetId(''); navigate('merek')
           }}>Pilih dari katalog</Button> : <p>Katalog terverifikasi belum tersedia. Tambahkan motor pribadi secara manual.</p>}
           <TextField label="Nama motor" value={name} onChange={event => setName(event.target.value)} maxLength={80}
             error={nameError} hint="Tersimpan hanya di akunmu setelah konfirmasi." />

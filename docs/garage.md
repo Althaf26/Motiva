@@ -89,3 +89,9 @@ Untuk Pro, `POST /vehicles/:vehicleId/odometer/ocr` menerima `{"imageBase64":"da
 `POST /garage/setup` menerima aksi `draft`, `restart`, `review` dan `commit`. Perubahan draf memakai referensi `{draftId, revision}`. Draf hanya menyimpan jalur, langkah serta referensi katalog dan preset. Review mengikat intent yang sudah divalidasi ke `operationId`. Gunakan ID dan intent yang sama ketika status belum tercatat setelah timeout. Retry berlaku 24 jam, dan akses bukti commit berlaku 30 hari. Perubahan entri atau preset pabrikan perlu review ulang.
 
 Pada DTO kendaraan, `odometer.status` dapat bernilai `known` atau `unknown`. `currentOdometer` dan `odometer.valueKm` berisi `null` saat belum diketahui. `POST /vehicles/:vehicleId/odometer` dengan `firstReading: true` dan `odometerValue` menetapkan pembacaan fisik pertama dengan delta nol. Server menahan servis dan trip numerik sebelum baseline. `RIDER_UNKNOWN_ODOMETER_ENABLED` mengendalikan pembuatan kendaraan baru dengan status ini.
+
+## Arsip dan pemulihan
+
+Daftar kendaraan default hanya memuat motor tersedia. `GET /vehicles?status=archived` memuat arsip, sedangkan `status=all` memuat keduanya. Histori servis, perjalanan dan odometer tetap dapat dibaca oleh pemilik. `GET /vehicles/:vehicleId/lifecycle` menampilkan status motor dan 50 entri pengingat terbaru.
+
+Kirim `POST /vehicles/:vehicleId/lifecycle` dengan `Idempotency-Key` dan `revision` dari `lifecycleRevision`. Untuk `action: archive`, sertakan `wasActive` dan ID pengganti sesuai kebutuhan (`activeReplacementId`, `primaryReplacementId`). Untuk `action: restore`, sertakan pembacaan fisik `odometerValue`. Gunakan kembali kunci dan payload yang sama setelah respons hilang, kemudian baca ulang status. Pembacaan pemulihan memakai sumber `restore` dengan delta nol. Estimasi penambahan jarak tidak mengejar hari arsip, dan rata-rata jarak tetap tersedia untuk proyeksi.

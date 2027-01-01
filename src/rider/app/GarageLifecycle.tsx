@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Button, TextField } from '@/rider/components/Controls';
 import control from '@/rider/components/controls.module.css';
@@ -34,12 +34,13 @@ const deliveryLabel: Record<string, string> = {
 };
 
 function Replacement({ name, vehicles }: { name: string; vehicles: Vehicle[] }) {
-  return <label className={styles.field}>{name}
-    <select name={name} defaultValue="" required>
+  const id = useId();
+  return <div className={styles.field}><label htmlFor={id}>{name}</label>
+    <select id={id} name={name} defaultValue="" required>
       <option value="" disabled>Pilih motor pengganti</option>
       {vehicles.map(item => <option key={item.id} value={item.id}>{label(item)}</option>)}
     </select>
-  </label>;
+  </div>;
 }
 
 export default function GarageLifecycle({ vehicle, candidates, wasActive, onChanged }: {
@@ -47,6 +48,7 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
   onChanged: (id: string, replacement?: string) => Promise<void>;
 }) {
   const id = useId();
+  const cache = useQueryClient();
   const { read, send, accountId, online } = useVehicleContext();
   const dialog = useRef<HTMLDialogElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -57,6 +59,7 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [revisionAtReview, setRevisionAtReview] = useState<number>();
+  const [refreshNeeded, setRefreshNeeded] = useState(false);
   const path = '/vehicles/' + encodeURIComponent(vehicle.id);
   const archived = !!vehicle.archivedAt;
   const history = useQuery({
@@ -75,6 +78,7 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
 
   function open() {
     setMessage('');
+    setRefreshNeeded(false);
     setView(archived ? 'history' : 'archive');
     setRevisionAtReview(vehicle.lifecycleRevision);
     dialog.current?.showModal();
@@ -83,7 +87,7 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
 
   async function commit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current || !online) return;
+    if (inFlight.current || !online || refreshNeeded) return;
     const values = new FormData(event.currentTarget);
     const revision = revisionAtReview;
     if (revision === undefined) return;
@@ -111,12 +115,19 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
       dialog.current?.close();
       await onChanged(vehicle.id, replacement);
     } catch (error) {
+      setRefreshNeeded(error instanceof ReadError && error.status === 409);
       setMessage(error instanceof ReadError ? error.message : 'Hasil belum terkonfirmasi. Ulangi dengan pilihan yang sama.');
     } finally {
       setBusy(false);
       inFlight.current = false;
     }
   }
+
+  const refreshAction = refreshNeeded && <Button variant="tertiary" onClick={() => {
+    dialog.current?.close();
+    void cache.invalidateQueries({ queryKey: [accountId, 'account', 'vehicles'] });
+    void cache.invalidateQueries({ queryKey: [accountId, 'vehicle', vehicle.id] });
+  }}>Muat ulang Garasi</Button>;
 
   const title = view === 'history' ? 'Riwayat arsip' : view === 'restore' ? 'Tinjau sebelum pulih' :
     activeNeedsReplacement ? 'Pilih motor pengganti' : 'Arsipkan motor?';
@@ -139,15 +150,20 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
       <h3 id={id}>{title}</h3>
       <p>{label(vehicle)}</p>
       {view === 'archive' && <form className={styles.form} onSubmit={commit}>
-        <p>Histori tetap tersedia. Pencatatan dan pengingat motor berhenti selama diarsipkan.</p>
+        <dl className={styles.review}>
+          <dt>Riwayat</dt><dd>Tetap bisa dibaca</dd>
+          <dt>Pencatatan baru</dt><dd>Dinonaktifkan</dd>
+          <dt>Pengingat</dt><dd>Dihentikan</dd>
+        </dl>
         <fieldset className={styles.form} disabled={busy}>
           {activeNeedsReplacement && <Replacement name="Motor aktif pengganti" vehicles={candidates} />}
           {primaryNeedsReplacement && <Replacement name="Motor utama pengganti" vehicles={candidates} />}
         </fieldset>
         {message && <p role="alert">{message}</p>}
+        {refreshAction}
         <div className={styles.actions}>
           <Button ref={cancel} disabled={busy} variant="secondary" onClick={() => dialog.current?.close()}>Batal</Button>
-          <Button type="submit" variant="destructive" disabled={!online} loadingLabel={busy ? 'Mengarsipkan…' : undefined}>
+          <Button type="submit" disabled={!online || refreshNeeded} loadingLabel={busy ? 'Mengarsipkan…' : undefined}>
             Arsipkan
           </Button>
         </div>
@@ -180,13 +196,17 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
         <Button ref={cancel} variant="secondary" onClick={() => dialog.current?.close()}>Tutup</Button>
       </>}
       {view === 'restore' && history.data && <form className={styles.form} onSubmit={commit}>
-        <p>Odometer terakhir · {km(history.data.vehicle.currentOdometer)}</p>
-        {history.data.services[0] && <p>Servis terakhir · {day(history.data.services[0].serviceDate)} · {km(history.data.services[0].odometerAtService)}</p>}
+        <dl className={styles.review}>
+          {history.data.services[0] && <><dt>Servis terakhir</dt>
+            <dd>{day(history.data.services[0].serviceDate)} · {km(history.data.services[0].odometerAtService)}</dd></>}
+          <dt>Odometer terakhir</dt><dd>{km(history.data.vehicle.currentOdometer)}</dd>
+        </dl>
         <TextField name="odometer" label="Pembacaan saat ini" unit="km" type="number" inputMode="decimal"
-          required min={0} max={999999999.99} step={0.01} disabled={busy} error={message || undefined} />
+          required min={0} max={999999999.99} step={0.01} disabled={busy} onChange={() => { setRefreshNeeded(false); setMessage(''); }} error={message || undefined} />
+        {refreshAction}
         <div className={styles.actions}>
           <Button ref={cancel} disabled={busy} variant="secondary" onClick={() => dialog.current?.close()}>Batal</Button>
-          <Button type="submit" disabled={!online} loadingLabel={busy ? 'Memulihkan…' : undefined}>Pulihkan</Button>
+          <Button type="submit" disabled={!online || refreshNeeded} loadingLabel={busy ? 'Memulihkan…' : undefined}>Pulihkan</Button>
         </div>
       </form>}
     </dialog>

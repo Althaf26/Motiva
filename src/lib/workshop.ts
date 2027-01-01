@@ -1,4 +1,4 @@
-import { lockVehicle } from './db';
+import { lockVehicle } from './vehicle-lock';
 import { createHash, randomBytes } from 'node:crypto';
 import type { HandoverStatus, Prisma, UserRole } from '@prisma/client';
 import QRCode from 'qrcode';

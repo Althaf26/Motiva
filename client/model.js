@@ -62,6 +62,20 @@ let db=blankState(),config={},accessToken='',refreshing=null,sequence=0;
 const sessionEventKey='motiva.session.change';
 let sessionVersion=0, sessionMarker=readSessionMarker();
 const sessionChannel=typeof BroadcastChannel==='function'?new BroadcastChannel(sessionEventKey):null;
+let vehicleChannel=null, vehicleChannelAccount=null;
+function watchVehicleChanges(accountId){
+  if(vehicleChannelAccount===accountId)return;
+  vehicleChannel?.close();
+  vehicleChannel=null;
+  vehicleChannelAccount=accountId;
+  if(!accountId||typeof BroadcastChannel!=='function')return;
+  vehicleChannel=new BroadcastChannel('motiva.vehicles.'+accountId);
+  vehicleChannel.onmessage=({data})=>{
+    if(db.user?.id!==accountId||!accessToken||typeof data?.id!=='string')return;
+    if(data.id===db.active)closeModal();
+    void reloadData();
+  };
+}
 function readSessionMarker(){
   try{return localStorage.getItem(sessionEventKey)}catch{return null}
 }
@@ -220,6 +234,7 @@ async function syncData() {
   }
   if(current!==sequence)return false;
   Object.assign(db,{user,vehicles,active:active?.id||null});
+  watchVehicleChanges(user.role==='rider'?user.id:null);
   if(user.role==='workshop_admin'&&!loc()&&(!active||location.pathname==='/workshop'))page='portal';
   render();
   openReminderLink();
@@ -243,7 +258,7 @@ async function finish(message,target=''){
   else if(accessToken)toast('Perubahan tersimpan. Muat ulang untuk melihat data terkini.');
 }
 function clearAccount(){
-  sequence++;accessToken='';closeModal();resetWorkshops();
+  sequence++;accessToken='';watchVehicleChanges(null);closeModal();resetWorkshops();
   db=blankState();page='home';filter='all';zone='';serviceYear='all';history.replaceState(null,'',location.pathname);
   loginScreen();
 }

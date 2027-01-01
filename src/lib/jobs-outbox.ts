@@ -49,7 +49,7 @@ async function processNotice(job: Claimed, clock: () => Date, send: Deliver) {
   // delivery result is recorded before archive can commit. Between devices an
   // archive can win, leaving the remaining devices held until restore.
   const dispatch = <T>(action: (tx: Tx) => Promise<T>) => prisma.$transaction(async tx => {
-    await tx.$queryRaw`SELECT id FROM vehicles WHERE id = ${v.id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM vehicles WHERE id = ${v.id}::uuid FOR NO KEY UPDATE`;
     const current = await tx.vehicle.findUnique({ where: { id: v.id } });
     if (!current || current.archivedAt) return null;
     const part = await tx.vehicleComponent.findUnique({ where: { id: c.id } });

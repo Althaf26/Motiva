@@ -84,14 +84,28 @@ async function run(browser) {
   await heading(winner, 'Motor pertama');
   assert.equal(await winner.getByRole('link', { name: 'Tambah motor' }).getAttribute('href'), '/rider-preview/garasi/tambah?asal=onboarding');
   await winner.getByRole('link', { name: 'Tambah motor', exact: true }).click();
-  await heading(winner, 'Tambah motor');
-  await winner.getByLabel('Nama motor', { exact: true }).waitFor();
+  try {
+    await winner.waitForURL('**/garasi/tambah?asal=onboarding');
+    await heading(winner, 'Tambah motor');
+  } catch (error) {
+    console.error('Garage navigation', new URL(winner.url()).pathname,
+      await winner.getByRole('heading', {level:1}).allTextContents(),
+      await winner.getByRole('status').allTextContents());
+    throw error;
+  }
+  await winner.getByLabel('Nama motor', { exact: true }).fill('Nama motor privat fixture');
+  await winner.getByRole('button', { name: 'Simpan draf', exact: true }).click();
+  await winner.getByText('Draf tersimpan.', { exact: false }).waitFor();
   await winner.getByRole('button', { name: 'Nanti saja' }).click();
   await heading(winner, 'Beranda');
   await winner.getByText('Belum ada kendaraan.').waitFor();
   await winner.reload();
   await winner.getByText('Belum ada kendaraan.').waitFor();
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: account.id } })).riderOnboarding, 'skipped');
+  await winner.getByRole('link', { name: 'Tambah motor', exact: true }).click();
+  await winner.getByRole('button', { name: 'Lanjutkan draf', exact: true }).click();
+  assert.equal(await winner.getByLabel('Nama motor', { exact: true }).inputValue(), '');
+
 
   const other = await isolated(browser, { width: 1440, height: 900 });
   const c = await other.newPage();

@@ -50,6 +50,7 @@ function tripsPage() {
   </div>`;
 }
 function tripStart(){
+  if(vehicle()?.odo==null){odoForm();return}
   if (!navigator.geolocation) return toast('GPS tidak didukung. Catat jarak secara manual.');
   modal('Rekam perjalanan',`<div class="stack" id="tripMotion">
     <div class="eyebrow">GPS · Perjalanan aktif</div>

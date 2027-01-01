@@ -13,12 +13,16 @@ const text = (max: number) => z.string().trim().min(1).max(max)
 const year = z.number().int().min(1900).max(new Date().getFullYear() + 1)
 const transmission = z.nativeEnum(TransmissionType)
 const entry = z.object({ catalogEntryId: id, catalogRevision: version }).strict()
+const catalogFilter = z.object({
+  brand: text(60), model: text(80).optional(), year: year.optional(),
+}).strict().refine(value => value.year === undefined || !!value.model)
 const selection = z.object({
   step: z.enum(['details', 'review']),
   path: z.enum(['catalog', 'manual']),
   catalog: entry.optional(),
+  catalogFilter: catalogFilter.optional(),
   presetVersionId: id.optional(),
-}).strict().refine(value => value.path === 'catalog' || !value.catalog)
+}).strict().refine(value => value.path === 'catalog' || (!value.catalog && !value.catalogFilter))
 const draftRef = z.object({ draftId: id, revision: version }).strict()
 const intent = z.object({
   identity: z.discriminatedUnion('kind', [
@@ -37,7 +41,7 @@ const reviewed = { draft: draftRef, intent }
 export const garageAction = z.discriminatedUnion('action', [
   z.object({ action: z.literal('draft'), expected: draftRef.nullable(), selection }).strict(),
   z.object({ action: z.literal('restart'), expected: draftRef }).strict(),
-  z.object({ action: z.literal('review'), ...reviewed }).strict(),
+  z.object({ action: z.literal('review'), operationId: id.optional(), ...reviewed }).strict(),
   z.object({ action: z.literal('commit'), operationId: id, ...reviewed }).strict(),
 ])
 export const garageQuery = z.object({ operationId: id.optional() }).strict()
@@ -103,7 +107,10 @@ function receipt(operation: { id: string; vehicleId: string | null; expiresAt: D
 }
 
 export async function garageRead(userId: string, operationId?: string) {
-  if (operationId) return receipt(await prisma.garageOperation.findFirstOrThrow({ where: { id: operationId, userId } }))
+  if (operationId) return prisma.$transaction(async tx => {
+    await lockOwner(tx, userId)
+    return receipt(await tx.garageOperation.findFirstOrThrow({ where: { id: operationId, userId } }))
+  })
   const [draft, catalog, generic] = await Promise.all([
     currentDraft(prisma, userId),
     prisma.garageCatalogEntry.findMany({ where: { market: 'ID', published: true }, take: 8,
@@ -116,10 +123,13 @@ export async function garageRead(userId: string, operationId?: string) {
   const choice = draft ? selection.parse(draft.selection) : null
   const stale = choice?.catalog && !catalog.some(row =>
     row.id === choice.catalog?.catalogEntryId && row.revision === choice.catalog.catalogRevision)
+  const filter = choice?.catalogFilter
+  const filterStale = filter && !catalog.some(row => row.brand === filter.brand &&
+    (!filter.model || row.model === filter.model) && (!filter.year || row.year === filter.year))
   const presetStale = choice?.presetVersionId && !generic.some(row => row.id === choice.presetVersionId) &&
     !catalog.some(row => row.id === choice.catalog?.catalogEntryId && row.preset?.id === choice.presetVersionId)
   return { catalog, generic, unknownEnabled: unknownEnabled(), draft: draft && {
-    ...draft, selection: stale ? { step: 'details', path: 'catalog' } :
+    ...draft, selection: stale || filterStale ? { step: 'details', path: 'catalog' } :
       presetStale ? { ...choice, step: 'details', presetVersionId: null } : choice,
   } }
 }
@@ -149,13 +159,18 @@ export async function garageWrite(userId: string, body: Action) {
     }
     if (body.action === 'draft') {
       checkDraft(draft, body.expected)
-      if (body.selection.catalog) await catalogEntry(tx, body.selection.catalog)
+      const filter = body.selection.catalogFilter
+      const chosen = body.selection.catalog && await catalogEntry(tx, body.selection.catalog)
+      if (filter) {
+        const applies = chosen ? chosen.brand === filter.brand && chosen.model === filter.model && chosen.year === filter.year
+          : await tx.garageCatalogEntry.findFirst({ where: { market: 'ID', published: true, ...filter }, select: { id: true } })
+        if (!applies) throw catalogChanged()
+      }
       if (body.selection.presetVersionId) {
         const choice = body.selection
         const preset = await tx.garagePreset.findUnique({ where: { id: choice.presetVersionId! } })
-        const catalog = choice.catalog && await catalogEntry(tx, choice.catalog)
-        if (!preset || (preset.kind === 'manufacturer' && (!catalog || catalog.presetId !== preset.id)) ||
-          (catalog && preset.transmission !== catalog.transmission)) throw catalogChanged()
+        if (!preset || (preset.kind === 'manufacturer' && (!chosen || chosen.presetId !== preset.id)) ||
+          (chosen && preset.transmission !== chosen.transmission)) throw catalogChanged()
       }
       if (draft && canonical(draft.selection) === canonical(body.selection)) return draft
       const data = { selection: body.selection, expiresAt: new Date(now.getTime() + 7 * DAY) }
@@ -171,8 +186,17 @@ export async function garageWrite(userId: string, body: Action) {
        saved.catalog.catalogRevision !== body.intent.identity.catalogRevision)))
       throw invalid('DRAFT_CONFLICT', 'Draf belum sesuai dengan pilihan yang ditinjau.')
     const details = await resolve(tx, body.intent)
+    const intentDigest = fingerprint(body.draft, body.intent)
+    if (body.operationId) {
+      const operation = await tx.garageOperation.findFirstOrThrow({ where: { id: body.operationId, userId } })
+      if (operation.expiresAt <= now || operation.vehicleId)
+        throw invalid('OPERATION_EXPIRED', 'Periksa hasil simpan sebelum melanjutkan.')
+      if (operation.intentDigest !== intentDigest)
+        throw invalid('INTENT_CHANGED', 'Isi kembali detail yang sama dengan review sebelum koneksi terputus.')
+      return { operationId: operation.id, details }
+    }
     const operation = await tx.garageOperation.create({ data: { userId,
-      intentDigest: fingerprint(body.draft, body.intent), expiresAt: new Date(now.getTime() + DAY) } })
+      intentDigest, expiresAt: new Date(now.getTime() + DAY) } })
     return { operationId: operation.id, details }
   })
 }

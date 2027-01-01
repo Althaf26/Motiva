@@ -17,7 +17,7 @@ type ReadContext = {
   selected: string | null;
   select: (id: string) => void;
   online: boolean;
-  send: (path: string, body: unknown, method?: string) => Promise<unknown>;
+  send: (path: string, body: unknown, method?: string, idempotencyKey?: string) => Promise<unknown>;
 };
 
 const VehicleContext = createContext<ReadContext | null>(null);
@@ -54,17 +54,21 @@ function RiderData({ scope, actions, children }: {
     };
   }, [scope, actions, lifetime]);
 
-  const send = useMemo<ReadContext['send']>(() => async (path, body, method = 'POST') => {
+  const send = useMemo<ReadContext['send']>(() => async (path, body, method = 'POST', idempotencyKey) => {
     if (verification.current && !(await verification.current)) throw new ReadError(0);
     const token = actions.current.credential(scope);
     if (!token || !navigator.onLine) throw new ReadError(0, 0, 'Sesi atau koneksi belum tersedia.');
     const response = await fetch('/api/v1' + path, {
       method, credentials: 'omit', cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json',
+        ...(idempotencyKey && { 'Idempotency-Key': idempotencyKey }) },
       body: JSON.stringify(body), signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(12000)]),
     });
     const result = await response.json();
-    if (response.status === 401) actions.current.invalidate(scope);
+    if (response.status === 401) {
+      const restored = await actions.current.restore(true);
+      if (restored) throw new ReadError(401, 0, 'Sesi diperbarui. Periksa hasil sebelum mengulangi konfirmasi.');
+    }
     if (!actions.current.credential(scope) || lifetime.signal.aborted) throw new ReadError(401);
     if (!response.ok || result.success !== true) throw new ReadError(response.status, 0, result.error?.message);
     return result.data;

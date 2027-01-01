@@ -39,7 +39,8 @@
   gap: var(--space-8);
   margin: 0;
   padding: var(--space-16);
-  border: 1px solid var(--border-default);
+  background: var(--surface-canvas);
+  border-radius: var(--radius-8);
 }
 .placeholder svg {
   fill: none;

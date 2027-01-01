@@ -125,7 +125,7 @@ function editPart(id){
  ${field('Nama komponen','name',c?.name,'maxlength="100" required placeholder="Misalnya oli gardan"')}
  <label class="field">Zona<select name="zone">${opts(zonesFor(v),c?.z||zone)}</select></label>
  <div class="grid2">${field('Interval (km)','km',c?.km,attrs+' max="10000000"')+field('Interval (hari)','interval',c?.interval,attrs+' max="36500"')}</div>
- ${hasService?'<div class="hint">Acuan penggantian mengikuti riwayat servis.</div>':`<div class="grid2 fields">${field('Odometer acuan','at',c?.maintenance?.targetKm===null?'':c?.at??'',odoAttrs.replace(' required',''))+field('Tanggal acuan','date',c?.maintenance?.calendarDueDate===null?'':c?.date||'',dateAttrs().replace(' required',''))}</div>`}
+ ${hasService?'<div class="hint">Acuan penggantian mengikuti riwayat servis.</div>':`<div class="grid2 fields">${field('Odometer acuan','at',c?.maintenance?.targetKm===null?'':c?.at??'',odoAttrs.replace(' required','')+(v.odo==null?' disabled':''))+field('Tanggal acuan','date',c?.maintenance?.calendarDueDate===null?'':c?.date||'',dateAttrs().replace(' required',''))}</div>`}
  <div class="warn"></div>${submit('Simpan komponen')}
  ${c?btn('Nonaktifkan komponen',`disablePart('${id}')`,'','danger'):''}</form>`);
  onForm(async(d,f)=>{

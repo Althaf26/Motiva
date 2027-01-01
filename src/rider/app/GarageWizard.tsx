@@ -24,7 +24,9 @@ const catalogSchema = z.object({
 const catalogChoice = z.object({ catalogEntryId: z.string(), catalogRevision: z.number() })
 const draftSchema = z.object({ id: z.string(), revision: z.number(), selection: z.object({
   step: z.enum(['details', 'review']), path: z.enum(['catalog', 'manual']),
-  catalog: catalogChoice.nullish(), presetVersionId: z.string().nullish(),
+  catalog: catalogChoice.nullish(),
+  catalogFilter: z.object({ brand: z.string(), model: z.string().optional(), year: z.number().optional() }).nullish(),
+  presetVersionId: z.string().nullish(),
 }) })
 const dataSchema = z.object({
   draft: draftSchema.nullable(), catalog: z.array(catalogSchema),
@@ -65,6 +67,18 @@ function Select({ label, children, ...props }: React.ComponentProps<'select'> & 
   return <label className={wizard.field}>{label}<select {...props}>{children}</select></label>
 }
 
+function UnverifiedPhoto() {
+  return (
+      <figure className={wizard.placeholder}>
+        <svg viewBox="0 0 120 58" width="120" height="58" aria-hidden="true">
+          <circle cx="23" cy="42" r="12" /><circle cx="95" cy="42" r="12" />
+          <path d="M23 42 39 22h31l13 20H23m42-20 20-7 10 27M80 15l-4-7h-9M31 20h21" />
+        </svg>
+        <figcaption>Foto belum terverifikasi</figcaption>
+      </figure>
+  )
+}
+
 export default function GarageWizard() {
   const { read, send, accountId, online } = useVehicleContext()
   const router = useRouter()
@@ -76,6 +90,7 @@ export default function GarageWizard() {
   const [data, setData] = useState<Data>()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [mode, setMode] = useState<Mode>('manual')
+  const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
   const [catalogYear, setCatalogYear] = useState('')
   const [catalogId, setCatalogId] = useState('')
@@ -89,6 +104,7 @@ export default function GarageWizard() {
   const [review, setReview] = useState<Review>()
   const [recovery, setRecovery] = useState('')
   const [retryCommit, setRetryCommit] = useState(false)
+  const recoveryBlocksEdit = !!recovery && !retryCommit
   const [resumable, setResumable] = useState(false)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -113,8 +129,10 @@ export default function GarageWizard() {
       setResumable(!!loaded.draft)
       const row = loaded.catalog.find(item => item.id === loaded.draft?.selection.catalog?.catalogEntryId)
       setMode(loaded.draft?.selection.path ?? (loaded.catalog.length ? 'catalog' : 'manual'))
-      setModel(row ? modelKey(row) : '')
-      setCatalogYear(row ? String(row.year) : '')
+      const filter = loaded.draft?.selection.catalogFilter
+      setBrand(row?.brand ?? filter?.brand ?? '')
+      setModel(row ? modelKey(row) : filter?.model ? JSON.stringify([filter.brand, filter.model]) : '')
+      setCatalogYear(row ? String(row.year) : filter?.year ? String(filter.year) : '')
       setCatalogId(row?.id ?? '')
       setPresetId(loaded.draft?.selection.presetVersionId ?? '')
     } catch (failure) {
@@ -141,7 +159,8 @@ export default function GarageWizard() {
 
   const catalog = data?.catalog ?? []
   const row = catalog.find(item => item.id === catalogId)
-  const filtered = catalog.filter(item => modelKey(item) === model)
+  const brandModels = catalog.filter(item => item.brand === brand)
+  const filtered = brandModels.filter(item => modelKey(item) === model)
   const applicable = mode === 'catalog' ? row?.transmission : type
   const presets = [
     ...(row?.preset && mode === 'catalog' ? [{ ...row.preset, kind: row.preset.kind }] : []),
@@ -153,7 +172,11 @@ export default function GarageWizard() {
   async function saveDraft(step: 'details' | 'review') {
     const updated = draftSchema.parse(await send(endpoint, {
       action: 'draft', expected: draft ? draftRef(draft) : null,
-      selection: { path: mode, step, catalog: choice, presetVersionId: chosenPreset },
+      selection: { path: mode, step, catalog: choice, presetVersionId: chosenPreset,
+        catalogFilter: mode === 'catalog' && brand ? {
+          brand, model: filtered[0]?.model, year: catalogYear ? Number(catalogYear) : undefined,
+        } : undefined,
+      },
     }))
     setDraft(updated)
     return updated
@@ -177,10 +200,13 @@ export default function GarageWizard() {
       presetVersionId: chosenPreset,
     }
     void perform('Menyiapkan review…', async () => {
-      const saved = draftRef(await saveDraft('review'))
-      const result = reviewSchema.parse(await send(endpoint, { action: 'review', draft: saved, intent }))
+      const recovered = !!recovery && retryCommit
+      if (recovered && !draft) throw new ReadError(409, 0, 'Draf belum tersedia. Periksa hasil simpan lagi.')
+      const saved = draftRef(recovered ? draft! : await saveDraft('review'))
+      const result = reviewSchema.parse(await send(endpoint, {
+        action: 'review', draft: saved, intent, operationId: recovered ? recovery : undefined,
+      }))
       setReview({ ...result, draft: saved, intent })
-      setRetryCommit(false)
       requestAnimationFrame(() => heading.current?.focus())
     })
   }
@@ -195,7 +221,13 @@ export default function GarageWizard() {
   }
 
   async function checkCommit() {
-    const result = await read(endpoint + '?operationId=' + encodeURIComponent(recovery), receiptSchema)
+    let result: z.infer<typeof receiptSchema>
+    try {
+      result = await read(endpoint + '?operationId=' + encodeURIComponent(recovery), receiptSchema)
+    } catch (failure) {
+      if (!(failure instanceof ReadError) || failure.status !== 404) throw failure
+      result = { status: 'expired' }
+    }
     if (result.status === 'committed' && result.vehicleId) await readBack(result.vehicleId)
     else if (result.status === 'expired') {
       remember('')
@@ -205,8 +237,8 @@ export default function GarageWizard() {
     } else {
       setRetryCommit(true)
       setNotice(review ? 'Simpan belum tercatat. Kamu bisa mengulangi konfirmasi yang sama.' :
-        'Simpan belum tercatat. Lanjutkan draf dan isi kembali detail untuk menyiapkan konfirmasi.')
-      if (!review) remember('')
+        'Simpan belum tercatat. Lanjutkan draf dan isi kembali detail dari review untuk mengulangi konfirmasi yang sama.')
+
     }
   }
 
@@ -215,8 +247,14 @@ export default function GarageWizard() {
     void perform('Menyimpan motor…', async () => {
       remember(review.operationId)
       setRetryCommit(false)
-      const result = receiptSchema.parse(await send(endpoint, { action: 'commit', operationId: review.operationId,
-        draft: review.draft, intent: review.intent }))
+      let result: z.infer<typeof receiptSchema>
+      try {
+        result = receiptSchema.parse(await send(endpoint, { action: 'commit', operationId: review.operationId,
+          draft: review.draft, intent: review.intent }))
+      } catch (failure) {
+        if (failure instanceof ReadError && failure.status === 409) remember('')
+        throw failure
+      }
       if (result.status === 'committed' && result.vehicleId) await readBack(result.vehicleId)
     })
   }
@@ -236,27 +274,31 @@ export default function GarageWizard() {
       disabled={!!busy || !online} onClick={() => void perform('Memeriksa hasil…', checkCommit)}>Periksa hasil simpan</Button>}
     {!data && !error && <PageSkeleton text="Memuat katalog dan draf…" />}
     {data && resumable && !review && <div className={wizard.actions}>
-      <Button disabled={!!recovery} onClick={() => setResumable(false)}>Lanjutkan draf</Button>
+      <Button disabled={recoveryBlocksEdit} onClick={() => setResumable(false)}>Lanjutkan draf</Button>
       {!recovery && draft && <ConfirmDialog trigger="Mulai ulang" title="Hapus draf Tambah motor?"
         confirmLabel="Hapus draf" destructive onConfirm={() => void perform('Menghapus draf…', async () => {
           await send(endpoint, { action: 'restart', expected: draftRef(draft) })
-          setDraft(null); setModel(''); setCatalogId(''); setCatalogYear(''); setPresetId('')
+          setDraft(null); setBrand(''); setModel(''); setCatalogId(''); setCatalogYear(''); setPresetId('')
           setName(''); setYear(''); setVariant(''); setType(''); setReading(''); setUnknown(false); setResumable(false)
         })}><p>Pilihan yang tersimpan di draf akan dihapus.</p></ConfirmDialog>}
     </div>}
     {data && !resumable && !review && <form className={wizard.form} onSubmit={submitDetails}>
-      <fieldset disabled={!!busy || !!recovery} className={wizard.form}>
+      <fieldset disabled={!!busy || recoveryBlocksEdit} className={wizard.form}>
         <legend>Identitas motor</legend>
         {catalog.length > 0 ? <Select label="Cara menambah motor" value={mode} onChange={event => {
           setMode(event.target.value === 'manual' ? 'manual' : 'catalog'); setPresetId('')
         }}><option value="catalog">Katalog Indonesia</option><option value="manual">Tambah manual</option></Select> :
           <p>Katalog terverifikasi belum tersedia. Tambahkan motor pribadi secara manual.</p>}
         {mode === 'catalog' ? <>
-          <Select label="Model" value={model} onChange={event => {
+          <Select label="Merek" value={brand} onChange={event => {
+            setBrand(event.target.value); setModel(''); setCatalogYear(''); setCatalogId(''); setPresetId('')
+          }}><option value="">Pilih merek</option>
+            {[...new Set(catalog.map(item => item.brand))].map(item => <option key={item}>{item}</option>)}</Select>
+          <Select label="Model" value={model} disabled={!brand} onChange={event => {
             setModel(event.target.value); setCatalogYear(''); setCatalogId(''); setPresetId('')
           }}><option value="">Pilih model</option>
-            {[...new Map(catalog.map(item => [modelKey(item), item])).values()].map(item =>
-              <option key={modelKey(item)} value={modelKey(item)}>{item.brand} {item.model}</option>)}</Select>
+            {[...new Map(brandModels.map(item => [modelKey(item), item])).values()].map(item =>
+              <option key={modelKey(item)} value={modelKey(item)}>{item.model}</option>)}</Select>
           <Select label="Tahun produksi" value={catalogYear} disabled={!model} onChange={event => {
             setCatalogYear(event.target.value); setCatalogId(''); setPresetId('')
           }}><option value="">Pilih tahun</option>
@@ -280,6 +322,7 @@ export default function GarageWizard() {
           <option value="">Atur interval sendiri · Perlu data</option>
           {presets.map(item => <option key={item.id} value={item.id}>
             {item.kind === 'generic' ? 'Preset umum' : 'Pabrikan'} · {item.label}</option>)}</Select>
+        {row && mode === 'catalog' && <UnverifiedPhoto />}
         {data.unknownEnabled && <label className={wizard.check}><input type="checkbox" checked={unknown}
           onChange={event => { setUnknown(event.target.checked); setDistanceError('') }} />Odometer belum diketahui</label>}
         <TextField label="Pembacaan odometer" type="number" inputMode="decimal" min={0} max={999999999.99} step={0.01}
@@ -287,7 +330,7 @@ export default function GarageWizard() {
       </fieldset>
       <div className={wizard.actions}>
         <Button type="submit" loadingLabel={busy === 'Menyiapkan review…' ? busy : undefined}
-          disabled={!!busy || !online || !!recovery}>Tinjau motor</Button>
+          disabled={!!busy || !online || recoveryBlocksEdit}>Tinjau motor</Button>
         <Button variant="secondary" disabled={!!busy || !online || !!recovery} onClick={() => void perform('Menyimpan draf…', async () => {
           await saveDraft('details')
           setNotice('Draf tersimpan. Nama, varian manual, tahun manual dan angka odometer perlu diisi kembali setelah keluar.')
@@ -295,13 +338,7 @@ export default function GarageWizard() {
       </div>
     </form>}
     {review && <>
-      <figure className={wizard.placeholder}>
-        <svg viewBox="0 0 120 58" width="120" height="58" aria-hidden="true">
-          <circle cx="23" cy="42" r="12" /><circle cx="95" cy="42" r="12" />
-          <path d="M23 42 39 22h31l13 20H23m42-20 20-7 10 27M80 15l-4-7h-9M31 20h21" />
-        </svg>
-        <figcaption>Foto belum terverifikasi</figcaption>
-      </figure>
+      <UnverifiedPhoto />
       <dl className={wizard.review}>
         <dt>Motor</dt><dd>{[review.details.name, review.details.year, review.details.variant].filter(Boolean).join(' · ')}</dd>
         <dt>Jenis</dt><dd>{review.details.configuration ? types[review.details.configuration] : 'Belum diketahui'}</dd>

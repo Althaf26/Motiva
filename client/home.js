@@ -159,7 +159,7 @@ function homePage(){
  <h1><button class="model" onclick="pickVehicle()" title="Ganti motor aktif"><span>${esc(v.name)}</span>${icon('down',25)}</button></h1>
  <div class="row vehicleMeta">${v.plate?`<span class="plate">${esc(v.plate)}</span>`:''}${v.year}${dot}${presets[v.type]}</div></div>
  <div class="odo"><div class="row odoLabel">${icon('gauge',18)} Odometer ${dot}<button class="meta" onclick="odoHistory()">${v.estimated && source!=='Estimasi'?'Estimasi · ':''}${source||'Diperbarui'} · ${stamp}</button></div><div class="reading">${v.odo==null?'Belum diketahui':num(v.odo)+' <span>km</span>'}</div></div>
- <div class="row heroActions">${btn('Perbarui Odometer','odoForm()','edit')}${btn('Catat Servis','serviceForm()','plus','secondary')}</div></div>
+ <div class="row heroActions">${btn(v.odo==null?'Catat pembacaan pertama':'Perbarui Odometer','odoForm()','edit')}${btn('Catat Servis','serviceForm()','plus','secondary')}</div></div>
  <div class="stage">${motor(v)}</div>
  ${ib('expand','Perbesar tampilan motor','expandMotor()','expand')}
  <button class="row zonekey" onclick="expandMotor()">${icon('info',15)} 6 zona interaktif</button></section>

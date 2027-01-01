@@ -137,7 +137,13 @@ jobs:
           node --import tsx prisma/demo.ts
           node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/motiva-preview.log" 2>&1 &
           app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true; if [[ -n "$fixture_pid" ]]; then kill "$fixture_pid" 2>/dev/null || true; fi' EXIT
+          finish() {
+            code=$?
+            if [[ "$code" != 0 ]]; then tail -100 "$RUNNER_TEMP/motiva-preview.log"; fi
+            kill "$app_pid" 2>/dev/null || true
+            if [[ -n "$fixture_pid" ]]; then kill "$fixture_pid" 2>/dev/null || true; fi
+          }
+          trap finish EXIT
           ready=false
           for attempt in {1..90}; do
             if curl -fsS "$APP_URL/api/v1/health" 2>/dev/null | jq -e '.success and .data.status == "ready"' > /dev/null; then
@@ -153,6 +159,7 @@ jobs:
           fi
           node "$GITHUB_WORKSPACE/gate/.github/scripts/baseline-smoke.cjs"
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
+            curl --fail --silent --output /dev/null "$APP_URL/rider-preview/garasi/tambah?asal=onboarding"
             node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
             node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-email-smoke.cjs"
             node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-identity-smoke.cjs"

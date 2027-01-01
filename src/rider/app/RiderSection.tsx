@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { Button } from '@/rider/components/Controls';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Button, TextField } from '@/rider/components/Controls';
 import { PageSkeleton, useVehicleContext } from './AppShell';
 import { dashboardOptions, denied, ReadError, type Vehicle, vehicleListOptions } from './queries';
 import { prefix, sections } from './routes';
 import { resolveVehicle } from './vehicle-context';
 import styles from './app-shell.module.css';
+import wizard from './garage-wizard.module.css';
 
 const km = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 const clock = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
@@ -66,6 +67,58 @@ function VehiclePicker({ items, id, choose }: {
   );
 }
 
+function FirstReading({ vehicle }: { vehicle: Vehicle }) {
+  const { send, accountId, online } = useVehicleContext();
+  const cache = useQueryClient();
+  const operation = useRef<{ value: number; key: string } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || !reading.trim() || !online) return;
+    const value = Number(reading);
+    if (operation.current?.value !== value) operation.current = { value, key: crypto.randomUUID() };
+    setSaving(true);
+    setError('');
+    try {
+      await send('/vehicles/' + encodeURIComponent(vehicle.id) + '/odometer', {
+        firstReading: true, odometerValue: value,
+      }, 'POST', operation.current.key);
+    } catch (failure) {
+      setError(failure instanceof ReadError ? failure.message : 'Pembacaan belum terkonfirmasi. Coba lagi dengan angka yang sama.');
+    } finally {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: [accountId, 'account', 'vehicles'] }),
+        cache.invalidateQueries({ queryKey: [accountId, 'vehicle', vehicle.id, 'dashboard'] }),
+      ]);
+      setSaving(false);
+    }
+  }
+
+  if (!open) return <Button ref={trigger} variant="secondary" onClick={() => setOpen(true)}>
+    Catat pembacaan pertama
+  </Button>;
+  return <form className={wizard.form} onSubmit={save}>
+    <TextField ref={input} label={'Pembacaan odometer ' + vehicleLabel(vehicle)} value={reading}
+      unit="km" type="number" inputMode="decimal" required min={0} max={999999999.99} step={0.01}
+      onChange={event => setReading(event.target.value)} disabled={saving} error={error} />
+    <div className={wizard.actions}>
+      <Button type="submit" disabled={!online} loadingLabel={saving ? 'Menyimpan…' : undefined}>Simpan pembacaan</Button>
+      <Button variant="secondary" disabled={saving} onClick={() => {
+        setOpen(false);
+        requestAnimationFrame(() => trigger.current?.focus());
+      }}>Batal</Button>
+    </div>
+  </form>;
+}
+
 function Dashboard({ vehicle }: { vehicle: Vehicle }) {
   const { accountId, read, online } = useVehicleContext();
   const query = useQuery(dashboardOptions(accountId, vehicle.id, read));
@@ -78,6 +131,7 @@ function Dashboard({ vehicle }: { vehicle: Vehicle }) {
       {snapshot && (
         <>
           <div className={styles.metric}><span>Odometer</span><strong>{snapshot.vehicle.currentOdometer === null ? 'Belum diketahui' : km.format(snapshot.vehicle.currentOdometer) + ' km'}</strong></div>
+          {snapshot.vehicle.currentOdometer === null && <FirstReading vehicle={snapshot.vehicle} />}
           <h2>Perlu perhatian</h2>
           {snapshot.maintenanceSummary.attentionIds.length ? (
             <ul className={styles.rows}>
@@ -141,7 +195,7 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
         <ul className={styles.rows}>
           {list.map(item => <li key={item.id}>
             <span>{vehicleLabel(item)} · {item.currentOdometer === null ? 'Belum diketahui' : km.format(item.currentOdometer) + ' km'}</span>
-            {item.currentOdometer === null && <a href="/#garage">Catat pembacaan pertama di Garasi lama</a>}
+            {item.currentOdometer === null && <FirstReading vehicle={item} />}
             {item.isPrimary && <strong>Motor utama</strong>}
           </li>)}
         </ul>

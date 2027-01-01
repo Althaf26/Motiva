@@ -217,6 +217,8 @@ async function test(){
     const secondDraft=await api('POST',setup,200,draftRequest(2,preset2.id))
     const secondReview=makeReview(secondDraft,2,preset2.id)
     const timed=await api('POST',setup,200,secondReview)
+    const sameReview=await api('POST',setup,200,{...secondReview,operationId:timed.operationId})
+    assert.equal(sameReview.operationId,timed.operationId)
     await prisma.garageOperation.update({where:{id:timed.operationId},data:{expiresAt:new Date(Date.now()-1000)}})
     await api('POST',setup,409,{...secondReview,action:'commit',operationId:timed.operationId})
     const second=await api('POST',setup,200,secondReview)

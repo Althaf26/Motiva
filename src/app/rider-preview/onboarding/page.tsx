@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AuthPageFrame, AuthPrimaryLink } from '@/rider/auth/EmailForm';
+import Link from 'next/link';
+import { AuthPageFrame } from '@/rider/auth/EmailForm';
+import styles from '@/rider/auth/email-form.module.css';
 import { Button } from '@/rider/components/Controls';
 import { prefix } from '@/rider/app/routes';
 import { useRiderSession } from '@/rider/session/use-rider-session';
@@ -57,7 +59,7 @@ export default function OnboardingPage() {
         </> : <>
           <p>Tambahkan motor untuk melihat jadwal perawatan. Kamu juga bisa melakukannya nanti.</p>
           <p>Nomor telepon opsional di Profil.</p>
-          <AuthPrimaryLink href={prefix + '/garasi/tambah?asal=onboarding'}>Tambah motor</AuthPrimaryLink>
+          <Link href={prefix + '/garasi/tambah?asal=onboarding'} className={styles.primaryLink}>Tambah motor</Link>
           <a href="/#garage">Buka Garasi lama</a>
           {error && <p role="alert">{error}</p>}
           <Button variant="tertiary" loadingLabel={saving ? 'Menyimpan…' : undefined} onClick={() => void skip()}>Nanti saja</Button>

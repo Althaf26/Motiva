@@ -127,7 +127,7 @@ function CatalogChoices({ step, catalog, selection, disabled, onSelect, onManual
     })),
   }[step]
   const subtitle = {
-    merek: 'Indonesia', model: brand, tahun: [model, 'Indonesia'].join(' · '),
+    merek: 'Indonesia', model: [brand, '2 dari 5'].join(' · '), tahun: [model, 'Indonesia', '3 dari 5'].join(' · '),
     varian: [model, year, 'Indonesia'].join(' · '),
   }[step]
   const fallback = { merek: 'Tambah manual', model: 'Cari model lain', tahun: 'Belum tahu', varian: 'Varian tidak ada' }[step]

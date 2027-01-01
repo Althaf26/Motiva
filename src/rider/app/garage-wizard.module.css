@@ -65,6 +65,9 @@
 .option {
   inline-size: 100%;
 }
+.option > span {
+  min-block-size: calc(var(--control-standard) + var(--space-4));
+}
 .option[data-arrow="true"] > span {
   display: flex;
   justify-content: space-between;
@@ -86,6 +89,22 @@
   inset-block-start: calc(var(--space-64) + var(--control-standard));
   inset-inline-start: var(--space-16);
   z-index: 2;
+}
+
+@media (min-width: 48rem) {
+  .back {
+    inline-size: calc(14.5rem - 2 * var(--space-16));
+  }
+  .back > span {
+    display: flex;
+    justify-content: start;
+    gap: var(--space-12);
+    background: var(--surface-selected);
+  }
+  .back > span::before {
+    content: '←' / '';
+    font-size: 1.25em;
+  }
 }
 
 @media (max-width: 47.99rem) {

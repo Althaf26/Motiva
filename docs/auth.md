@@ -21,7 +21,7 @@ Untuk mencoba tanpa provider, jalankan server pengembangan pada loopback dan buk
 
 1. Panggil `POST /auth/otp/request` dengan `{"channel":"email","destination":"rider@example.invalid"}` atau `{"channel":"whatsapp","destination":"+6281234567890"}`. Format nomor lokal Indonesia berawalan `0` dinormalisasi menjadi `+62`. Hasil berisi `challengeId` dan `expiresIn` dalam detik.
 2. Panggil `POST /auth/otp/verify` dengan `{"challengeId":"<UUID>","code":"012345","name":"Nama opsional"}`. Pertahankan kode enam digit sebagai string. Nama berlaku saat membuat akun. Kode berlaku lima menit, maksimum lima percobaan, dan hanya dapat dipakai sekali. Pengiriman ulang mengganti kode sebelumnya.
-3. Untuk login Google gunakan `POST /auth/google` dengan `{"idToken":"<credential Google Identity Services>"}`. ID klien publik tersedia di `GET /config`. Server memverifikasi tanda tangan, issuer, audience, waktu berlaku, identitas `sub` dan email terverifikasi. Akses jaringan ke kunci publik Google diperlukan. Alamat di luar Gmail dan Google Workspace diarahkan ke OTP email.
+3. Untuk login Google gunakan `POST /auth/google` dengan `{"idToken":"<credential Google Identity Services>"}`. ID klien publik tersedia di `GET /config`. Server memverifikasi tanda tangan, issuer, audience, waktu berlaku, identitas `sub` dan email terverifikasi. Akses jaringan ke kunci publik Google diperlukan. Identitas Google yang belum tertaut diarahkan ke klaim eksplisit melalui rider preview.
 4. Verifikasi OTP dan Google mengembalikan `{accessToken, expiresIn, user}` dan mengatur cookie `motiva_refresh` beratribut HttpOnly, SameSite Strict, serta Secure di produksi. Simpan access token di memori halaman dan kirim `Authorization: Bearer <accessToken>` untuk endpoint terlindungi. Akun baru selalu berperan `rider`. Alamat email dan nomor telepon merupakan identitas terpisah kecuali telah tercatat pada akun yang sama.
 
 Untuk setiap tujuan, pengiriman dibatasi sekali per 60 detik dan lima kali per 15 menit. Batas gabungan per menit ialah 120 pengiriman, 600 verifikasi, dan 600 percobaan Google. Dengan proksi tepercaya, batas tambahan per alamat IP ialah 10 pengiriman dan masing-masing 30 percobaan verifikasi serta Google per menit. Jika mencapai batas, tunggu sebelum mencoba kembali. Pertimbangkan kuota provider dan kapasitas instans saat mengatur batas untuk produksi.
@@ -43,6 +43,12 @@ Untuk setiap tujuan, pengiriman dibatasi sekali per 60 detik dan lima kali per 1
 `GET /me/onboarding` membaca status onboarding akun rider. `PATCH /me/onboarding` dengan `{"action":"skip"}` menyimpan keputusan Nanti saja. Kedua operasi memerlukan Bearer rider.
 
 Untuk pengiriman nyata gunakan `RESEND_API_KEY`, `RESEND_FROM` yang sudah terverifikasi, dan `APP_URL` HTTPS. Worker memproses antrean email yang masih berlaku jika pengiriman setelah respons terputus. Fixture CI menggantikan Resend lewat URL loopback dalam Next dev dengan `OTP_DEV_MODE=true` dan database terisolasi.
+
+## Google Sign-In dan klaim akun
+
+Rider preview menyediakan `/rider-preview/klaim`. `POST /auth/claim` memulai percobaan klaim, menerima bukti Google, email, password atau OTP WhatsApp sesuai tujuan, dan membaca status percobaan yang sama. Aksi `commit` memerlukan bukti lengkap dan konfirmasi eksplisit yang diperiksa server. Klaim OTP email dapat sekaligus menetapkan password melalui tautan terpisah dengan aksi `verify-link`. Percobaan klaim berlaku 30 menit. OTP dan nonce berlaku maksimal 5 menit. Untuk dua bukti, selesaikan dari browser yang sama.
+
+Tautan Resend masuk antrean email autentikasi yang sama dan terikat ke tujuan klaim. WhatsApp memakai adaptor OTP legacy. `POST /auth/google` tetap mendukung identitas Google existing yang sudah tertaut dan mengembalikan `GOOGLE_CLAIM_REQUIRED` untuk pengaitan pertama. Resend, JWKS Google dan WhatsApp di CI memakai fixture loopback.
 
 ## Adaptor untuk email dan WhatsApp
 

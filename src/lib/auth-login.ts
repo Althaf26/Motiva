@@ -1,12 +1,12 @@
 import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { verifyGoogleCredential } from "@/lib/auth-google";
 import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import { ApiError } from "@/lib/errors";
 import { startSession } from "@/lib/auth";
 import { allowDevOtp, digest, otpSeconds } from "@/lib/auth-credentials";
-import { googleProfile, type requestOtpInput, type verifyOtpInput } from "@/lib/auth-input";
+import { type requestOtpInput, type verifyOtpInput } from "@/lib/auth-input";
 import { prisma } from "@/lib/prisma";
 
 type RequestOtp = z.infer<typeof requestOtpInput>;
@@ -23,10 +23,10 @@ async function clientThrottle(req: NextRequest, action: "send" | "verify" | "goo
   }
 }
 
-async function deliverOtp(address: RequestOtp, code: string) {
-  const url = process.env.OTP_WEBHOOK_URL;
-  const secret = process.env.OTP_WEBHOOK_SECRET;
-  if (!url || !secret || !URL.canParse(url) || new URL(url).protocol !== "https:") {
+export async function deliverOtp(address: RequestOtp, code: string, localFixture?: URL) {
+  const url = localFixture?.href ?? process.env.OTP_WEBHOOK_URL;
+  const secret = localFixture ? "local-fixture" : process.env.OTP_WEBHOOK_SECRET;
+  if (!url || !secret || !URL.canParse(url) || (!localFixture && new URL(url).protocol !== "https:")) {
     throw new ApiError(503, "OTP_CONFIG", "Layanan pengiriman OTP belum dikonfigurasi.");
   }
   try {
@@ -107,46 +107,12 @@ export async function verifyOtp(req: NextRequest, input: VerifyOtp) {
   return response;
 }
 
-const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"), {
-  timeoutDuration: 5000, cooldownDuration: 30_000,
-});
-
 export async function googleLogin(req: NextRequest, idToken: string) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId) throw new ApiError(503, "GOOGLE_CONFIG", "Login Google belum dikonfigurasi.");
   await clientThrottle(req, "google");
-  let profile: z.infer<typeof googleProfile>;
-  try {
-    const { payload } = await jwtVerify(idToken, googleKeys, {
-      algorithms: ["RS256"], issuer: ["https://accounts.google.com", "accounts.google.com"],
-      audience: clientId, requiredClaims: ["sub", "iat", "exp", "email", "email_verified"],
-    });
-    profile = googleProfile.parse(payload);
-    if (profile.azp && profile.azp !== clientId) throw new Error();
-  } catch {
-    throw new ApiError(401, "INVALID_GOOGLE_TOKEN", "Identitas Google tidak dapat diverifikasi.");
-  }
+  const { sub } = await verifyGoogleCredential(idToken);
   return prisma.$transaction(async tx => {
-    const { sub, email, name } = profile;
-    const googleUser = await tx.user.findUnique({ where: { googleSub: sub }, select: { id: true } });
-    if (googleUser) return startSession(tx, googleUser.id);
-
-    // A verified third-party mailbox may have changed owners. Link by address
-    // only when Google also hosts the mailbox, otherwise require email OTP.
-    if (!email.endsWith("@gmail.com") && !profile.hd) {
-      throw new ApiError(403, "EMAIL_OTP_REQUIRED", "Gunakan OTP email untuk alamat ini.");
-    }
-    const account = await tx.user.findUnique({ where: { email }, select: { id: true, googleSub: true } });
-    if (account) {
-      const linked = await tx.user.updateMany({
-        where: { id: account.id, googleSub: null }, data: { googleSub: sub },
-      });
-      if (!linked.count) throw new ApiError(409, "GOOGLE_CONFLICT", "Akun Google tidak cocok.");
-      return startSession(tx, account.id);
-    }
-    const user = await tx.user.create({
-      data: { googleSub: sub, email, name: name || "Pengendara" }, select: { id: true },
-    });
+    const user = await tx.user.findUnique({ where: { googleSub: sub }, select: { id: true } });
+    if (!user) throw new ApiError(409, "GOOGLE_CLAIM_REQUIRED", "Lanjutkan lewat klaim akun Motiva.");
     return startSession(tx, user.id);
   });
 }

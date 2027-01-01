@@ -226,6 +226,8 @@ export default function EmailForm({ page }: { page: EmailPage }) {
       {page === 'masuk'
         ? <><a href={prefix + '/daftar'}>Daftar dengan email</a><a href={prefix + '/lupa-password'}>Lupa kata sandi?</a></>
         : <a href={prefix + '/masuk'}>{page === 'daftar' ? 'Sudah punya akun' : 'Masuk'}</a>}
+      {(page === 'masuk' || page === 'lupa-password') && <a href={prefix + '/klaim?google=1'}>Lanjutkan dengan Google</a>}
+      {(page === 'masuk' || page === 'daftar') && <a href={prefix + '/klaim'}>Saya sudah punya akun Motiva</a>}
       <a href="/">Bantuan masuk di Motiva lama</a>
     </div>}
   </AuthPageFrame>;

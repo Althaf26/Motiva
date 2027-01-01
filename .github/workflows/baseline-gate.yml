@@ -1,5 +1,5 @@
 name: Gate Motiva
-run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.5 · Email rider dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.5 · Google, klaim dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
@@ -127,6 +127,9 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
             export RIDER_RESEND_MOCK_PORT=3101
             export RIDER_RESEND_MOCK_URL=http://127.0.0.1:3101/emails
+            export GOOGLE_CLIENT_ID=motiva-ci-fixture
+            export RIDER_GOOGLE_MOCK_JWKS=http://127.0.0.1:3101/jwks
+            export RIDER_CLAIM_OTP_MOCK_URL=http://127.0.0.1:3101/otp
             node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-email-fixture.cjs" &
             fixture_pid=$!
           fi
@@ -151,6 +154,7 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
             node "$GITHUB_WORKSPACE/gate/.github/scripts/foundations-smoke.cjs"
             node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-email-smoke.cjs"
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/rider-identity-smoke.cjs"
             # Give session smoke separate OTP destinations within the disposable DB.
             node --input-type=module <<'JS'
           import { PrismaClient } from '@prisma/client'

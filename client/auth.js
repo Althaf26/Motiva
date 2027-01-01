@@ -17,7 +17,8 @@ function loginScreen(channel='email',message=''){
       ${submit('Kirim kode OTP','shield')}
       ${btn(wa?'Gunakan email':'Gunakan WhatsApp',wa?"loginScreen('email')":"loginScreen('whatsapp')",'','secondary')}
     </form>
-    ${config.googleClientId?'<div class="center" id="googleLogin"></div>':''}`);
+    ${config.googleClientId?'<div class="center" id="googleLogin"></div>':''}
+    <p class="center"><a href="/rider-preview/klaim">Saya sudah punya akun Motiva</a></p>`);
   onForm(async d=>{
     const challenge=await request('/auth/otp/request','POST',{channel,destination:d.destination.trim()},null,false,false);
     otpEntry(challenge,channel,d.destination.trim());
@@ -48,7 +49,15 @@ function googleEntry(){
       callback:async ({credential})=>{
         if(!slot.isConnected)return;
         try{await establish('/auth/google',{idToken:credential})}
-        catch(e){explain(e)}
+        catch(e){
+          if(e.code==='GOOGLE_CLAIM_REQUIRED'){
+            const link=document.createElement('a');
+            link.href='/rider-preview/klaim?google=1';
+            link.textContent='Lanjutkan klaim akun Motiva';
+            slot.replaceChildren(link);
+            link.focus();
+          }else explain(e);
+        }
       }
     });
     google.accounts.id.renderButton(slot,{theme:'filled_black',size:'large',locale:'id',type:'standard'});

@@ -27,7 +27,7 @@ function secret() {
 export function authKey(purpose: string) {
   return createHmac("sha256", secret()).update("motiva/v1/" + purpose).digest();
 }
-export function digest(purpose: "refresh" | "otp" | "rate" | "email-challenge" | "email-browser" | "email-credential", value: string) {
+export function digest(purpose: "refresh" | "otp" | "rate" | "email-challenge" | "email-browser" | "email-credential" | "claim-browser" | "claim-proof" | "claim-otp", value: string) {
   return createHmac("sha256", authKey(purpose)).update(value).digest("hex");
 }
 

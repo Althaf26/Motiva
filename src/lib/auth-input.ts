@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-const email = z.string().trim().email().max(255).toLowerCase();
-const whatsapp = z.string().trim().max(30)
+export const emailInput = z.string().trim().email().max(255).toLowerCase();
+export const whatsappInput = z.string().trim().max(30)
   .transform(value => value.replace(/[\s()-]/g, "").replace(/^0/, "+62").replace(/^62/, "+62"))
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, "Nomor WhatsApp tidak valid."));
 
 export const requestOtpInput = z.discriminatedUnion("channel", [
-  z.object({ channel: z.literal("email"), destination: email }).strict(),
-  z.object({ channel: z.literal("whatsapp"), destination: whatsapp }).strict(),
+  z.object({ channel: z.literal("email"), destination: emailInput }).strict(),
+  z.object({ channel: z.literal("whatsapp"), destination: whatsappInput }).strict(),
 ]);
 export const verifyOtpInput = z.object({
   challengeId: z.string().uuid(),
@@ -18,11 +18,12 @@ export const verifyOtpInput = z.object({
 export const googleInput = z.object({ idToken: z.string().min(16).max(8192) }).strict();
 export const googleProfile = z.object({
   sub: z.string().min(1).max(255),
-  email,
+  email: emailInput,
   email_verified: z.literal(true),
   hd: z.string().min(1).optional(),
   name: z.string().trim().max(120).optional(),
   azp: z.string().optional(),
+  nonce: z.string().optional(),
 });
 export const preferencesInput = z.object({
   notificationChannels: z.array(z.enum(["web_push", "email", "whatsapp"])).max(3)

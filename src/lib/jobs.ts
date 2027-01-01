@@ -114,6 +114,7 @@ function cleanup(now: Date): Task {
     await tx.idempotencyKey.deleteMany({ where });
     await tx.otpChallenge.deleteMany({ where });
     await tx.riderEmailChallenge.deleteMany({ where });
+    await tx.riderIdentityClaim.deleteMany({ where });
     await tx.authRateLimit.deleteMany({ where });
     await tx.authSession.deleteMany({ where });
     await tx.integrationQuota.deleteMany({ where });

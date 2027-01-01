@@ -60,14 +60,17 @@ async function processMail(id: string) {
   });
   if (!claimed.count) return;
   const reset = entry.challenge.purpose === 'reset';
+  const claim = !!entry.challenge.claimId;
+  const page = claim ? 'klaim' : reset ? 'reset-password' : 'verifikasi';
+  const title = claim ? 'Konfirmasi klaim akun Motiva' : reset ? 'Pulihkan kata sandi Motiva' : 'Verifikasi email Motiva';
   const token = readToken(id, entry.envelope);
-  const link = entry.origin + '/rider-preview/' + (reset ? 'reset-password' : 'verifikasi') + '#token=' + token;
+  const link = entry.origin + '/rider-preview/' + page + '#token=' + token;
   const result = await sendAuthEmail({
     id, url: config.url, key: config.key,
     body: JSON.stringify({
       from: entry.sender, to: [entry.challenge.email],
-      subject: reset ? 'Pulihkan kata sandi Motiva' : 'Verifikasi email Motiva',
-      text: (reset ? 'Atur kata sandi baru' : 'Konfirmasi email Anda') + ': ' + link +
+      subject: title,
+      text: (claim ? 'Periksa permintaan klaim atau pengaitan akun' : reset ? 'Atur kata sandi baru' : 'Konfirmasi email Anda') + ': ' + link +
         '\nJika Anda tidak meminta tautan ini, abaikan email ini.',
     }),
   }, attempt);

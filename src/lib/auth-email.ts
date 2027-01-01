@@ -11,7 +11,7 @@ import { ApiError } from '@/lib/errors';
 import { prisma, type Tx } from '@/lib/prisma';
 
 const email = z.string().trim().email('Masukkan alamat email yang valid.').max(255).toLowerCase();
-const password = z.string().refine(value => [...value].length >= 8, 'Gunakan minimal 8 karakter.').max(256);
+export const riderPassword = z.string().refine(value => [...value].length >= 8, 'Gunakan minimal 8 karakter.').max(256);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const proofCookie = 'motiva_email_pending';
 const cookiePath = '/api/v1/auth/email';
@@ -19,13 +19,13 @@ const lifetime = { verify: 86_400_000, reset: 1_800_000 };
 type Purpose = keyof typeof lifetime;
 
 export const emailAuthInput = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('register'), email, password }).strict(),
+  z.object({ action: z.literal('register'), email, password: riderPassword }).strict(),
   z.object({ action: z.literal('resend'), email }).strict(),
   z.object({ action: z.literal('forgot'), email }).strict(),
-  z.object({ action: z.literal('login'), email, password }).strict(),
+  z.object({ action: z.literal('login'), email, password: riderPassword }).strict(),
   z.object({ action: z.literal('inspect'), purpose: z.enum(['verify', 'reset']), token }).strict(),
-  z.object({ action: z.literal('verify'), token, password: password.optional(), startSession: z.boolean().default(false) }).strict(),
-  z.object({ action: z.literal('reset'), token, password }).strict(),
+  z.object({ action: z.literal('verify'), token, password: riderPassword.optional(), startSession: z.boolean().default(false) }).strict(),
+  z.object({ action: z.literal('reset'), token, password: riderPassword }).strict(),
 ]);
 type Input = z.infer<typeof emailAuthInput>;
 type Submission = Extract<Input, { action: 'register' | 'resend' | 'forgot' }>;
@@ -36,11 +36,11 @@ function derive(password: string, salt: Buffer) {
       (error, result) => error ? reject(error) : resolve(result));
   });
 }
-async function hashPassword(value: string) {
+export async function hashPassword(value: string) {
   const salt = randomBytes(16);
   return 'scrypt:' + salt.toString('hex') + ':' + (await derive(value, salt)).toString('hex');
 }
-async function matchesPassword(value: string, stored?: string | null) {
+export async function matchesPassword(value: string, stored?: string | null) {
   const parts = stored?.match(/^scrypt:([0-9a-f]{32}):([0-9a-f]{128})$/);
   const actual = await derive(value, parts ? Buffer.from(parts[1], 'hex') : Buffer.alloc(16));
   return !!parts && timingSafeEqual(actual, Buffer.from(parts[2], 'hex'));

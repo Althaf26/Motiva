@@ -443,6 +443,10 @@ model RiderEmailChallenge {
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz()
   outcome       String?   @db.VarChar(12)
   mail          RiderAuthMail?
+  claimId       String?   @map("claim_id") @db.Uuid
+  claim         RiderIdentityClaim? @relation(fields: [claimId], references: [id], onDelete: Cascade)
+
+  @@index([claimId])
 
   @@index([purpose, email])
   @@index([browserHash, purpose])
@@ -463,4 +467,31 @@ model RiderAuthMail {
   @@index([nextAt])
   @@index([deadline])
   @@map("rider_auth_mail")
+}
+
+model RiderIdentityClaim {
+  id             String    @id @db.Uuid
+  mode           String    @db.VarChar(16)
+  browserHash    String    @map("browser_hash") @db.Char(64)
+  targetId       String?   @map("target_id") @db.Uuid
+  ownerChannel   String?   @map("owner_channel") @db.VarChar(12)
+  ownerValue     String?   @map("owner_value") @db.VarChar(255)
+  ownerTag       String?   @map("owner_tag") @db.Char(64)
+  googleSub      String?   @map("google_sub") @db.VarChar(255)
+  googleEmail    String?   @map("google_email") @db.VarChar(255)
+  googleVerified Boolean   @default(false) @map("google_verified")
+  nonceHash      String?   @map("nonce_hash") @db.Char(64)
+  nonceEndsAt    DateTime? @map("nonce_ends_at") @db.Timestamptz()
+  emailProof     String?   @map("email_proof") @db.VarChar(255)
+  otpHash        String?   @map("otp_hash") @db.Char(64)
+  otpPhone       String?   @map("otp_phone") @db.VarChar(25)
+  otpTargetId    String?   @map("otp_target_id") @db.Uuid
+  otpEndsAt      DateTime? @map("otp_ends_at") @db.Timestamptz()
+  otpAttempts    Int       @default(0) @map("otp_attempts")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz()
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz()
+  emailLinks     RiderEmailChallenge[]
+
+  @@index([expiresAt])
+  @@map("rider_identity_claims")
 }

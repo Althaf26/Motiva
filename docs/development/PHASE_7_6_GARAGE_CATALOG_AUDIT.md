@@ -165,3 +165,13 @@ Scope paket mencakup lifecycle dan guard coexistence yang diperlukan. Penghapusa
 | UI dan gate | Bandingkan dialog, daftar/riwayat arsip dan tinjauan pulih dengan frame freeze. Uji 320/390/768/1024/1440 px, fokus kembali setelah batal, serta error, submitting, dan hasil commit yang dibaca ulang. Jalankan CI dengan PostGIS, Chromium, dan provider fixture. |
 
 Status QA mengikuti [matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv). Lingkup dan acceptance disetujui Altop melalui E-08f.
+
+### Bukti implementasi E-08f
+
+Garasi preview menyediakan filter Tersedia, Arsip, dan Semua motor. Arsip motor aktif memerlukan pengganti bila ada kandidat. Pengganti konteks aktif dan motor utama dipilih secara terpisah. Setelah pemulihan, motor kembali tersedia dan pengguna bisa memilihnya secara eksplisit sebagai konteks aktif. Pembacaan fisik diberi sumber `restore` dengan delta nol dan histori servis, Trip, serta acuan perawatan dipertahankan. Data arsip tetap hanya baca, termasuk saat permintaan datang dari klien legacy. [Kontrak API](../garage.md) · [Transaksi lifecycle](../../src/lib/vehicle-lifecycle.ts)
+
+Worker menahan antrean selama motor diarsipkan. Pengiriman yang mulai lebih dahulu mencatat hasilnya sebelum transaksi arsip dapat selesai. Pemulihan menilai ulang kelayakan pengingat dan memakai kembali rekaman siklus yang masih relevan. Estimasi otomatis tetap terkunci setelah pulih dan rata-rata jarak masih tersedia untuk proyeksi. Provider nyata belum diuji. [Penjadwalan](../../src/lib/jobs-notices.ts) · [Batas pengiriman](../../src/lib/jobs-outbox.ts)
+
+Pemeriksaan Chromium lokal dengan API tiruan mencakup konfirmasi, batal dan pemulihan fokus, pilih dua jenis pengganti, riwayat, dan pemulihan pada 320/390/768/1024/1440 px. Dialog native DS V2 tampil di atas Garasi preview. Frame freeze memperlihatkan layar tersendiri. Perangkat fisik dan pembaca layar belum diuji. Pemeriksaan integritas memverifikasi 671 artefak freeze.
+
+CI revisi `34e34f8` lulus dengan 54 unit test, 3 tes DOM legacy, 14 tes integrasi PostGIS dan 158 pemeriksaan HTTP. Chromium 145 membuktikan batal dan pemulihan fokus, pemilihan pengganti, pembaruan lintas tab, riwayat arsip hanya baca dan konfirmasi pulih. Tes PostGIS mencakup balapan pengiriman dengan arsip, penghentian estimasi, penggunaan kembali siklus pengingat setelah pulih, pencabutan grant bengkel dan histori kunjungan yang tetap tersedia. Regresi OTP–QR–servis–histori `/workshop` juga lulus. [GitHub Actions E-08f](https://github.com/Althaf26/Motiva/actions/runs/53174343283)

@@ -35,8 +35,14 @@ async function checkStep(page, title, option, snapshot) {
   if (snapshot) {
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:844})
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        title + ' width ' + width)
+      const layout = await page.evaluate(() => {
+        const back = [...document.querySelectorAll('[data-garage-catalog] button')]
+          .find(button => button.textContent === 'Kembali').getBoundingClientRect()
+        const card = document.querySelector('[data-garage-catalog]').getBoundingClientRect()
+        return { fits: document.documentElement.scrollWidth <= innerWidth, header: back.bottom < card.top }
+      })
+      assert.equal(layout.fits, true, title + ' width ' + width)
+      assert.equal(layout.header, width < 1024, title + ' back placement ' + width)
       if (process.env.SCREENSHOTS) await page.screenshot({
         path:join(process.env.SCREENSHOTS, 'catalog-' + snapshot + '-' + width + '.png'),
       })

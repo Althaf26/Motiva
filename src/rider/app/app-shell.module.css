@@ -197,8 +197,25 @@
 .shell:has([data-garage-catalog]) .main {
   max-width: 43rem;
 }
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
+  .shell:has([data-garage-catalog]) {
+    display: block;
+  }
+  .shell:has([data-garage-catalog]) .rail {
+    position: static;
+    height: auto;
+    padding: var(--space-12) var(--space-16);
+  }
+  .shell:has([data-garage-catalog]) .brand {
+    margin: 0;
+  }
   .shell:has([data-garage-catalog]) .main {
-    padding-block-end: var(--space-16);
+    padding: var(--space-16);
+  }
+  .card[data-garage-catalog] {
+    padding: var(--space-16);
+  }
+  .card[data-garage-catalog] h1 {
+    font: var(--heading-24-bold-30);
   }
 }

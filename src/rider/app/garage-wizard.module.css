@@ -91,7 +91,7 @@
   z-index: 2;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .back {
     inline-size: calc(14.5rem - 2 * var(--space-16));
   }
@@ -107,7 +107,7 @@
   }
 }
 
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .back {
     position: absolute;
     inset-block-start: var(--space-12);

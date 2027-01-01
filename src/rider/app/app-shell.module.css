@@ -190,3 +190,15 @@
 @media (max-width: 47.99rem) and (max-height: 23rem) {
   .navigation svg { display: none; }
 }
+
+.shell:has([data-garage-catalog]) :is(.navigation, .accountActions) {
+  display: none;
+}
+.shell:has([data-garage-catalog]) .main {
+  max-width: 43rem;
+}
+@media (max-width: 47.99rem) {
+  .shell:has([data-garage-catalog]) .main {
+    padding-block-end: var(--space-16);
+  }
+}

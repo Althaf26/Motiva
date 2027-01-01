@@ -23,24 +23,33 @@ async function signIn(page) {
   await page.getByRole('button', { name: 'Perbarui Odometer' }).waitFor()
 }
 
-async function keyboard(page) {
-  await page.getByRole('heading', { name: 'Tambah motor' }).evaluate(heading => {
-    heading.tabIndex = -1
-    heading.focus()
-  })
-  async function check() {
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    const clear = await page.evaluate(() => {
-      const focused = document.activeElement
-      const rect = focused.getBoundingClientRect()
-      const nav = document.querySelector('nav[aria-label="Navigasi utama"]')
-      return getComputedStyle(nav).position !== 'fixed' || nav.contains(focused) ||
-        (rect.top >= 0 && rect.bottom <= nav.getBoundingClientRect().top + 1)
-    })
-    assert.equal(clear, true, 'keyboard focus must be visible')
+const heading = (page, title) => page.getByRole('heading', { name:title, exact:true })
+const action = (page, name) => page.getByRole('button', { name, exact:true })
+
+async function checkStep(page, title, option, snapshot) {
+  await heading(page, title).waitFor()
+  await page.waitForFunction(text => document.activeElement === document.querySelector('h1') &&
+    document.activeElement.textContent === text, title)
+  assert.equal(await action(page, option).isVisible(), true)
+  assert.equal(await page.getByLabel('Pembacaan odometer', {exact:true}).count(), 0)
+  if (snapshot) {
+    for (const width of [320,390,768,1024,1440]) {
+      await page.setViewportSize({width,height:844})
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        title + ' width ' + width)
+      if (process.env.SCREENSHOTS) await page.screenshot({
+        path:join(process.env.SCREENSHOTS, 'catalog-' + snapshot + '-' + width + '.png'),
+      })
+    }
+    await page.setViewportSize({width:390,height:844})
   }
-  for (let i = 0; i < 10; i++) { await page.keyboard.press('Tab'); await check() }
-  for (let i = 0; i < 10; i++) { await page.keyboard.press('Shift+Tab'); await check() }
+  await page.keyboard.press('Tab')
+  await page.waitForFunction(() => document.activeElement instanceof HTMLButtonElement &&
+    document.activeElement.matches(':focus-visible') &&
+    document.activeElement.getBoundingClientRect().height >= 44 &&
+    document.activeElement.getBoundingClientRect().bottom <= innerHeight)
+  await page.keyboard.press('Shift+Tab')
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Kembali')
 }
 
 async function run(browser) {
@@ -63,31 +72,48 @@ async function run(browser) {
     const active = await picker.locator('option').last().getAttribute('value')
     await picker.selectOption(active)
     await page.getByRole('link', { name:'Tambah motor', exact:true }).click()
-    await page.getByLabel('Merek', { exact:true }).selectOption('Fixture')
-    await page.getByLabel('Model', { exact:true }).selectOption({label:'Skuter'})
-    await page.getByLabel('Tahun produksi', { exact:true }).selectOption('2024')
-    await page.getByLabel('Varian', { exact:true }).selectOption(entries[1].id)
-    await page.getByLabel('Tahun produksi', { exact:true }).selectOption('2025')
-    assert.equal(await page.getByLabel('Varian', { exact:true }).inputValue(),'')
-    await page.getByLabel('Varian', { exact:true }).selectOption(entries[2].id)
-    await page.getByRole('button', { name:'Simpan draf' }).click()
-    await page.getByText('Draf tersimpan.', {exact:false}).waitFor()
+    await heading(page,'Pilih merek').waitFor()
+    await action(page,'Fixture').click()
+    await checkStep(page,'Pilih model','Skuter','model')
+    await action(page,'Skuter').click()
+    await checkStep(page,'Tahun produksi','2024','year')
 
     const second = await context.newPage()
-    await second.goto(origin + wizard + '?asal=onboarding')
-    await second.getByRole('button', { name:'Lanjutkan draf' }).click()
-    assert.equal(await second.getByLabel('Varian', { exact:true }).inputValue(),entries[2].id)
-    await second.getByRole('button', { name:'Nanti saja' }).click()
-    await second.waitForURL('**/beranda')
+    await second.goto(origin + wizard + '?asal=onboarding&langkah=detail')
+    await action(second,'Lanjutkan draf').click()
+    await heading(second,'Tahun produksi').waitFor()
+    await action(page,'2024').click()
+    await checkStep(page,'Pilih varian','B','variant')
+    await action(second,'2025').click()
+    await second.getByRole('alert').filter({hasText:'Draf berubah'}).waitFor()
+    await action(second,'Muat ulang draf').click()
+    await action(second,'Lanjutkan draf').click()
+    await heading(second,'Pilih varian').waitFor()
+    await action(page,'B').click()
+    await heading(page,'Tambah motor').waitFor()
+    await page.goBack()
+    await heading(page,'Pilih varian').waitFor()
+    await page.goForward()
+    await heading(page,'Tambah motor').waitFor()
+
+    // Invalidate the chosen entry while another 2024 variant still exists.
+    await db.garageCatalogEntry.update({where:{id:entries[1].id},data:{published:false}})
+    await second.reload()
+    await action(second,'Lanjutkan draf').click()
+    await heading(second,'Pilih merek').waitFor()
     await second.close()
 
-    for (const width of [320,390,768,1024,1440]) {
-      await page.setViewportSize({width,height:844})
-      const dimensions = await page.evaluate(() => [document.documentElement.scrollWidth,window.innerWidth])
-      assert.ok(dimensions[0] <= dimensions[1], 'layout at width '+width)
-    }
-    await page.setViewportSize({width:390,height:844})
-    await keyboard(page)
+    await action(page,'Ubah pilihan katalog').click()
+    await action(page,'Kembali').click()
+    await heading(page,'Tahun produksi').waitFor()
+    await action(page,'2025').click()
+    await heading(page,'Pilih varian').waitFor()
+    assert.equal(await action(page,'A').count(),0)
+    assert.equal(await action(page,'B').count(),0)
+    await page.getByText('Foto belum terverifikasi',{exact:true}).waitFor()
+    await action(page,'C').click()
+    await heading(page,'Tambah motor').waitFor()
+
     await page.getByRole('button', { name:'Tinjau motor' }).click()
     await page.getByText('Isi angka yang terbaca pada odometer.', {exact:true}).waitFor()
     await page.getByLabel('Odometer belum diketahui',{exact:true}).check()
@@ -119,7 +145,15 @@ async function run(browser) {
     await page.getByRole('button', {name:'Simpan pembacaan', exact:true}).click()
     await page.getByText('Fixture Skuter · 0 km',{exact:true}).waitFor()
     assert.equal(await db.odometerLog.count({where:{vehicleId:committedId,odometerValue:0,deltaKm:0}}),1)
-    console.log('PASS SC-02/03: katalog, draf dua tab, skip, reflow 320/390/768/1024/1440, keyboard dan pemulihan commit unknown')
+    const manual = await context.newPage()
+    await manual.goto(origin + wizard + '?asal=onboarding')
+    await action(manual,'Fixture').click()
+    await action(manual,'Cari model lain').click()
+    await manual.getByLabel('Nama motor', {exact:true}).waitFor()
+    await action(manual,'Nanti saja').click()
+    await manual.waitForURL('**/beranda')
+    await manual.close()
+    console.log('PASS SC-02/03: layar terpisah, resume draf dua tab, konflik revisi, katalog berubah, Back/Forward, fallback manual, skip, reflow 320/390/768/1024/1440, keyboard dan pemulihan commit unknown')
   } finally {
     await context.close()
   }

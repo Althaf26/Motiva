@@ -107,3 +107,26 @@ Registri provenance masih kosong. Publikasi entri dan foto, pemeriksaan perangka
 ### Hasil CI
 
 GitHub Actions lulus pada revisi aplikasi `7ed840a` di Ubuntu x64 dengan Node 22, PostGIS dan Chromium 145.0.7632.6. Gate mencatat 54 unit test, 3 tes DOM legacy, 12 tes integrasi DB dan 132 pemeriksaan HTTP. Browser memverifikasi draf dan skip lintas pintu masuk, Tab dan Shift+Tab, reflow pada lima lebar, respons hilang setelah commit, pembacaan pertama nol, serta OTP–QR–penyelesaian servis–baca ulang histori di `/workshop`. Tahap browser memakai provider fixture. [Run GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53133374736)
+
+
+## Usulan penyelarasan layar katalog · E-08d
+
+**Lingkup dan acceptance disetujui Altop melalui E-08d.** Paket E-08c tersedia di branch `phase-7.3/foundations` dan belum di-merge. Hasil CI pada `7ed840a` dikonfirmasi ulang melalui GitHub Actions. Bukti paket pertama berlaku untuk wizard satu formulir dan Review terpisah. Review ini mencocokkan frame freeze dengan source dan bukti yang sudah ada. Pengujian runtime untuk layar terpisah belum dijalankan. [Bukti paket pertama](#bukti-paket-pertama--e-08c) · [Run GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53133374736)
+
+### Lingkup yang diusulkan
+
+- Pertahankan satu wizard di `/rider-preview/garasi/tambah` untuk Garasi dan onboarding. Di dalamnya, buat urutan **Pilih merek → Pilih model → Tahun produksi → Pilih varian → detail yang sudah ada → Review**. Tahun produksi tampil sebagai layar perantara sebagaimana freeze. Penyesuaian merek dan detail sebatas titik masuk dan keluar. Gunakan navigasi *Kembali* dan presentasi wizard sesuai frame di layar yang disentuh. [Peta rute](../handoff/Motiva-Route-Map-V1.csv) · [Indeks frame](../../design/phase-6/frozen/Preview-Index.csv)
+- **Pilih model** memuat model untuk merek terpilih dan menyediakan **Cari model lain** menuju pilihan tambah manual. **Pilih varian** memperlihatkan model, tahun produksi dan pasar Indonesia. Tampilkan pilihan yang berlaku untuk kombinasi itu. **Varian tidak ada** dan **Belum tahu** pada layar tahun mengarah ke tambah manual. Foto tanpa verifikasi memakai siluet netral berlabel **Foto belum terverifikasi**. [Model 390 px](../../design/phase-6/frozen/evidence/png/220793.png) · [Tahun 390 px](../../design/phase-6/frozen/evidence/png/220822.png) · [Varian 390 px](../../design/phase-6/frozen/evidence/png/220912.png)
+- Turunkan layar resume dari pilihan katalog non-sensitif yang sudah ada di draf server. Setelah merek tersimpan, lanjutkan ke Model. Setelah model tersimpan, lanjutkan ke Tahun. Setelah tahun tersimpan, lanjutkan ke Varian. Setelah varian valid tersimpan, lanjutkan ke detail. Bila server mengembalikan pilihan yang sudah dibatalkan, kembali ke langkah pertama yang masih memerlukan pilihan. Draf manual masuk ke detail manual. Review tetap memerlukan pengisian kembali detail privat yang belum tersimpan dan pemeriksaan katalog terbaru.
+- Gunakan kontrak API, revisi dan retensi draf yang berlaku. Usulan terbatas pada navigasi dan tampilan pemilihan katalog di preview. Perombakan detail atau Review, perubahan schema/API, publikasi entri dan foto, serta aktivasi gate `unknown` berada di luar paket ini.
+
+### Acceptance yang diusulkan
+
+| Skenario | Bukti yang diperlukan |
+|---|---|
+| SC-02-01 · Dua pintu masuk dan layar terpisah | Dari Garasi dan onboarding, fixture merek, model, tahun, dan varian menunjukkan satu langkah pemilihan per layar. Layar Model dan Varian mengikuti hierarki freeze. Bandingkan dengan frame pada 320/390/768/1024/1440 px. |
+| SC-02-02/04/05/06 · Filter dan fallback | Fixture minimal dua tahun dan dua varian. *Kembali* menjaga pilihan yang masih sah. Setelah model atau tahun diubah, hapus pilihan turunan dan preset yang terdampak. Varian tunggal tetap memerlukan pilihan eksplisit. Coba model/tahun/varian yang tidak tersedia, perpindahan ke manual, dan siluet netral berlabel ketika foto belum terverifikasi. |
+| SC-01-06 dan SC-08-07 · Resume dan navigasi | Simpan draf pada tahap model atau tahun, lalu reload atau lanjutkan dari pintu masuk lain dengan akun yang sama. Uji katalog berubah dan konflik revisi dua tab. *Kembali* di wizard dan Back/Forward browser tidak melompati prasyarat. Sesudah pindah layar, fokus sampai ke judul atau kontrol pertama secara konsisten, lalu Tab dan Shift+Tab menjaga urutan dan visibilitas fokus. |
+| Regresi · Simpan, sesi dan `/workshop` | Ulangi satu create, read-back Garasi, respons hilang setelah commit, preset yang berubah, serta fixture odometer `unknown` dan nol. Jalankan CI terisolasi termasuk OTP, QR dan baca ulang histori servis di `/workshop`. |
+
+Matriks kanonik tetap menjadi sumber status QA. Bukti fixture untuk siluet dan navigasi terpisah tidak menutup verifikasi provenance atau foto produksi. [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv)

@@ -54,3 +54,45 @@
 }
 .review dt { font-weight: 700; }
 .review dd { margin: 0; overflow-wrap: anywhere; }
+
+.choices {
+  display: grid;
+  gap: var(--space-8);
+  padding: 0;
+  margin: var(--space-12) 0 0;
+  list-style: none;
+}
+.option {
+  inline-size: 100%;
+}
+.option[data-arrow="true"] > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-12);
+  text-align: start;
+}
+.option[data-arrow="true"] > span::after {
+  content: '';
+  flex: none;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.back {
+  position: fixed;
+  inset-block-start: calc(var(--space-64) + var(--control-standard));
+  inset-inline-start: var(--space-16);
+  z-index: 2;
+}
+
+@media (max-width: 47.99rem) {
+  .back {
+    position: absolute;
+    inset-block-start: var(--space-12);
+    inset-inline-start: auto;
+    inset-inline-end: max(var(--space-16), env(safe-area-inset-right));
+  }
+}

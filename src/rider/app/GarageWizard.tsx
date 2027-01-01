@@ -48,6 +48,28 @@ type Draft = z.infer<typeof draftSchema>
 type Data = z.infer<typeof dataSchema>
 type Choice = z.infer<typeof catalogChoice>
 type Mode = 'catalog' | 'manual'
+type CatalogEntry = z.infer<typeof catalogSchema>
+type CatalogSelection = { brand?: string; model?: string; year?: number; entry?: CatalogEntry }
+const steps = ['merek', 'model', 'tahun', 'varian', 'detail'] as const
+type CatalogStep = typeof steps[number]
+const titles: Record<CatalogStep, string> = {
+  merek: 'Pilih merek', model: 'Pilih model', tahun: 'Tahun produksi', varian: 'Pilih varian', detail: 'Tambah motor',
+}
+
+function availableStep(selection: CatalogSelection): CatalogStep {
+  if (!selection.brand) return 'merek'
+  if (!selection.model) return 'model'
+  if (!selection.year) return 'tahun'
+  return selection.entry ? 'detail' : 'varian'
+}
+
+function savedSelection(data: Data): CatalogSelection {
+  const saved = data.draft?.selection
+  const entry = data.catalog.find(item => item.id === saved?.catalog?.catalogEntryId &&
+    item.revision === saved.catalog.catalogRevision)
+  if (entry) return { brand: entry.brand, model: entry.model, year: entry.year, entry }
+  return saved?.catalogFilter ?? {}
+}
 type Configuration = z.infer<typeof configuration>
 type VehicleIntent = {
   identity: ({ kind: 'catalog' } & Choice) |
@@ -59,7 +81,6 @@ type Review = z.infer<typeof reviewSchema> & { draft: ReturnType<typeof draftRef
 
 const format = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 const draftRef = (draft: Draft) => ({ draftId: draft.id, revision: draft.revision })
-const modelKey = (item: z.infer<typeof catalogSchema>) => JSON.stringify([item.brand, item.model])
 const message = (error: unknown) => error instanceof ReadError ? error.message : 'Permintaan belum terkonfirmasi. Coba lagi.'
 const garage = prefix + '/garasi'
 
@@ -83,21 +104,67 @@ function UnverifiedPhoto() {
   )
 }
 
+function CatalogChoices({ step, catalog, selection, disabled, onSelect, onManual }: {
+  step: Exclude<CatalogStep, 'detail'>; catalog: CatalogEntry[]; selection: CatalogSelection; disabled: boolean;
+  onSelect: (selection: CatalogSelection) => void; onManual: () => void;
+}) {
+  const { brand, model, year, entry } = selection
+  const models = catalog.filter(item => item.brand === brand)
+  const years = models.filter(item => item.model === model)
+  const variants = years.filter(item => item.year === year)
+  const options = {
+    merek: [...new Set(catalog.map(item => item.brand))].map(value => ({
+      label: value, value: { brand: value }, selected: value === brand,
+    })),
+    model: [...new Set(models.map(item => item.model))].map(value => ({
+      label: value, value: { brand, model: value }, selected: value === model,
+    })),
+    tahun: [...new Set(years.map(item => item.year))].map(value => ({
+      label: String(value), value: { brand, model, year: value }, selected: value === year,
+    })),
+    varian: variants.map(item => ({
+      label: item.variant, value: { brand, model, year, entry: item }, selected: item.id === entry?.id,
+    })),
+  }[step]
+  const subtitle = {
+    merek: 'Indonesia', model: brand, tahun: [model, 'Indonesia'].join(' · '),
+    varian: [model, year, 'Indonesia'].join(' · '),
+  }[step]
+  const fallback = { merek: 'Tambah manual', model: 'Cari model lain', tahun: 'Belum tahu', varian: 'Varian tidak ada' }[step]
+  return <>
+    <p className={styles.note}>{subtitle}</p>
+    {step === 'varian' && <>
+      <UnverifiedPhoto />
+      <p className={styles.note}>Pilihan varian mengikuti tahun motor.</p>
+    </>}
+    <ul className={wizard.choices} aria-label={titles[step]}>
+      {options.map(option => <li key={option.label}>
+        <Button variant={step === 'varian' ? 'primary' : 'secondary'} className={wizard.option}
+          data-arrow={step !== 'varian'} aria-current={option.selected || undefined} disabled={disabled}
+          onClick={() => onSelect(option.selected ? selection : option.value)}>
+          {option.label}
+        </Button>
+      </li>)}
+      <li><Button variant="secondary" className={wizard.option} data-arrow={step !== 'varian'}
+        disabled={disabled} onClick={onManual}>{fallback}</Button></li>
+    </ul>
+  </>
+}
+
 export default function GarageWizard() {
   const { read, send, accountId, online } = useVehicleContext()
   const router = useRouter()
   const query = useQueryClient()
-  const fromOnboarding = useSearchParams().get('asal') === 'onboarding'
+  const params = useSearchParams()
+  const fromOnboarding = params.get('asal') === 'onboarding'
+  const requested = steps.find(value => value === params.get('langkah'))
   const recoveryKey = 'motiva.garage.operation.' + accountId
   const heading = useRef<HTMLHeadingElement>(null)
   const busyRef = useRef(false)
   const [data, setData] = useState<Data>()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [mode, setMode] = useState<Mode>('manual')
-  const [brand, setBrand] = useState('')
-  const [model, setModel] = useState('')
-  const [catalogYear, setCatalogYear] = useState('')
-  const [catalogId, setCatalogId] = useState('')
+  const [selection, setSelection] = useState<CatalogSelection>({})
   const [presetId, setPresetId] = useState('')
   const [name, setName] = useState('')
   const [year, setYear] = useState('')
@@ -131,13 +198,8 @@ export default function GarageWizard() {
       setData(loaded)
       setDraft(loaded.draft)
       setResumable(!!loaded.draft)
-      const row = loaded.catalog.find(item => item.id === loaded.draft?.selection.catalog?.catalogEntryId)
-      setMode(loaded.draft?.selection.path ?? (loaded.catalog.length ? 'catalog' : 'manual'))
-      const filter = loaded.draft?.selection.catalogFilter
-      setBrand(row?.brand ?? filter?.brand ?? '')
-      setModel(row ? modelKey(row) : filter?.model ? JSON.stringify([filter.brand, filter.model]) : '')
-      setCatalogYear(row ? String(row.year) : filter?.year ? String(filter.year) : '')
-      setCatalogId(row?.id ?? '')
+      setMode(loaded.draft?.selection.path === 'manual' || !loaded.catalog.length ? 'manual' : 'catalog')
+      setSelection(savedSelection(loaded))
       setPresetId(loaded.draft?.selection.presetVersionId ?? '')
     } catch (failure) {
       if (active()) setError(message(failure))
@@ -162,9 +224,26 @@ export default function GarageWizard() {
   }
 
   const catalog = data?.catalog ?? []
-  const row = catalog.find(item => item.id === catalogId)
-  const brandModels = catalog.filter(item => item.brand === brand)
-  const filtered = brandModels.filter(item => modelKey(item) === model)
+  const row = selection.entry
+  const limit = availableStep(selection)
+  const step = requested && steps.indexOf(requested) <= steps.indexOf(limit) ? requested : limit
+  const activeStep = data && !resumable && mode === 'catalog' && step !== 'detail' && !recovery ? step : null
+  const visibleReview = review && !activeStep ? review : undefined
+  const title = activeStep ? titles[activeStep] : visibleReview ? 'Review motor' : 'Tambah motor'
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [title])
+
+  function navigate(next: CatalogStep | null, replace = false) {
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set('langkah', next)
+    else url.searchParams.delete('langkah')
+    if (url.href === window.location.href) return
+    if (replace) window.history.replaceState(null, '', url)
+    else window.history.pushState(null, '', url)
+  }
+
   const applicable = mode === 'catalog' ? row?.transmission : type
   const presets = [
     ...(row?.preset && mode === 'catalog' ? [{ ...row.preset, kind: row.preset.kind }] : []),
@@ -173,17 +252,40 @@ export default function GarageWizard() {
   const chosenPreset = presets.find(item => item.id === presetId)?.id
   const choice = row && mode === 'catalog' ? { catalogEntryId: row.id, catalogRevision: row.revision } : undefined
 
-  async function saveDraft(step: 'details' | 'review') {
+  async function saveDraft(step: 'details' | 'review', path = mode, selected = selection, preset: string | null | undefined = chosenPreset) {
+    const { brand, model, year, entry } = selected
     const updated = draftSchema.parse(await send(endpoint, {
       action: 'draft', expected: draft ? draftRef(draft) : null,
-      selection: { path: mode, step, catalog: choice, presetVersionId: chosenPreset,
-        catalogFilter: mode === 'catalog' && brand ? {
-          brand, model: filtered[0]?.model, year: catalogYear ? Number(catalogYear) : undefined,
-        } : undefined,
+      selection: { path, step,
+        catalog: path === 'catalog' && entry ? { catalogEntryId: entry.id, catalogRevision: entry.revision } : undefined,
+        presetVersionId: preset ?? undefined,
+        catalogFilter: path === 'catalog' && brand ? { brand, model, year } : undefined,
       },
     }))
     setDraft(updated)
     return updated
+  }
+
+  function selectCatalog(next: CatalogSelection) {
+    if (!activeStep) return
+    void perform('Menyimpan pilihan…', async () => {
+      await saveDraft('details', 'catalog', next, next.entry && next.entry.id === row?.id ? chosenPreset : null)
+      if (row?.id !== next.entry?.id) setPresetId('')
+      setSelection(next)
+      setReview(undefined)
+      navigate(steps[Math.min(steps.indexOf(activeStep) + 1, steps.indexOf(availableStep(next)))])
+    })
+  }
+
+  function openManual() {
+    void perform('Menyimpan pilihan…', async () => {
+      await saveDraft('details', 'manual', {}, null)
+      setMode('manual')
+      setReview(undefined)
+      setSelection({})
+      setPresetId('')
+      navigate(null)
+    })
   }
 
   function submitDetails(event: FormEvent<HTMLFormElement>) {
@@ -268,8 +370,13 @@ export default function GarageWizard() {
     void perform('Memuat draf…', () => load())
   }
 
-  return <section className={styles.card}>
-    <h1 tabIndex={-1} ref={heading}>{review ? 'Review motor' : 'Tambah motor'}</h1>
+  return <section className={styles.card} data-garage-catalog={activeStep || undefined}>
+    {activeStep && <Button className={wizard.back} variant="tertiary" disabled={!!busy} onClick={() => {
+      setError('')
+      if (activeStep === 'merek') router.push(fromOnboarding ? prefix + '/onboarding' : garage)
+      else navigate(steps[steps.indexOf(activeStep) - 1])
+    }}>Kembali</Button>}
+    <h1 tabIndex={-1} ref={heading}>{title}</h1>
     {error && <div className={styles.message}><p role="alert">{error}</p>
       {!recovery && <Button onClick={reload} variant="tertiary" disabled={!!busy}>Muat ulang draf</Button>}</div>}
     {notice && <p role="status">{notice}</p>}
@@ -278,41 +385,30 @@ export default function GarageWizard() {
       disabled={!!busy || !online} onClick={() => void perform('Memeriksa hasil…', checkCommit)}>Periksa hasil simpan</Button>}
     {!data && !error && <PageSkeleton text="Memuat katalog dan draf…" />}
     {data && resumable && !review && <div className={wizard.actions}>
-      <Button disabled={recoveryBlocksEdit} onClick={() => setResumable(false)}>Lanjutkan draf</Button>
+      <Button disabled={recoveryBlocksEdit} onClick={() => {
+        setResumable(false)
+        navigate(mode === 'catalog' ? limit : null, true)
+        requestAnimationFrame(() => heading.current?.focus())
+      }}>Lanjutkan draf</Button>
       {!recovery && draft && <ConfirmDialog trigger="Mulai ulang" title="Hapus draf Tambah motor?"
         confirmLabel="Hapus draf" destructive onConfirm={() => void perform('Menghapus draf…', async () => {
           await send(endpoint, { action: 'restart', expected: draftRef(draft) })
-          setDraft(null); setBrand(''); setModel(''); setCatalogId(''); setCatalogYear(''); setPresetId('')
+          setDraft(null); setSelection({}); setPresetId(''); navigate(null, true)
           setName(''); setYear(''); setVariant(''); setType(''); setReading(''); setUnknown(false); setResumable(false)
         })}><p>Pilihan yang tersimpan di draf akan dihapus.</p></ConfirmDialog>}
     </div>}
-    {data && !resumable && !review && <form className={wizard.form} onSubmit={submitDetails}>
+    {activeStep && <CatalogChoices step={activeStep} catalog={catalog} selection={selection}
+      disabled={!!busy || !online || !!recovery} onSelect={selectCatalog} onManual={openManual} />}
+    {data && !resumable && !visibleReview && !activeStep && <form className={wizard.form} onSubmit={submitDetails}>
       <fieldset disabled={!!busy || recoveryBlocksEdit} className={wizard.form}>
         <legend>Identitas motor</legend>
-        {catalog.length > 0 ? <Select label="Cara menambah motor" value={mode} onChange={event => {
-          setMode(event.target.value === 'manual' ? 'manual' : 'catalog'); setPresetId('')
-        }}><option value="catalog">Katalog Indonesia</option><option value="manual">Tambah manual</option></Select> :
-          <p>Katalog terverifikasi belum tersedia. Tambahkan motor pribadi secara manual.</p>}
-        {mode === 'catalog' ? <>
-          <Select label="Merek" value={brand} onChange={event => {
-            setBrand(event.target.value); setModel(''); setCatalogYear(''); setCatalogId(''); setPresetId('')
-          }}><option value="">Pilih merek</option>
-            {[...new Set(catalog.map(item => item.brand))].map(item => <option key={item}>{item}</option>)}</Select>
-          <Select label="Model" value={model} disabled={!brand} onChange={event => {
-            setModel(event.target.value); setCatalogYear(''); setCatalogId(''); setPresetId('')
-          }}><option value="">Pilih model</option>
-            {[...new Map(brandModels.map(item => [modelKey(item), item])).values()].map(item =>
-              <option key={modelKey(item)} value={modelKey(item)}>{item.model}</option>)}</Select>
-          <Select label="Tahun produksi" value={catalogYear} disabled={!model} onChange={event => {
-            setCatalogYear(event.target.value); setCatalogId(''); setPresetId('')
-          }}><option value="">Pilih tahun</option>
-            {[...new Set(filtered.map(item => item.year))].map(item => <option key={item}>{item}</option>)}</Select>
-          <Select label="Varian" value={catalogId} disabled={!catalogYear} onChange={event => {
-            setCatalogId(event.target.value); setPresetId('')
-          }}><option value="">Pilih varian</option>
-            {filtered.filter(item => String(item.year) === catalogYear).map(item =>
-              <option key={item.id} value={item.id}>{item.variant}</option>)}</Select>
+        {mode === 'catalog' && row ? <>
+          <p>{[row.brand + ' ' + row.model, row.year, row.variant].join(' · ')}</p>
+          <Button variant="secondary" disabled={!!recovery} onClick={() => navigate('varian')}>Ubah pilihan katalog</Button>
         </> : <>
+          {catalog.length ? <Button variant="secondary" disabled={!!recovery} onClick={() => {
+            setMode('catalog'); setPresetId(''); navigate('merek')
+          }}>Pilih dari katalog</Button> : <p>Katalog terverifikasi belum tersedia. Tambahkan motor pribadi secara manual.</p>}
           <TextField label="Nama motor" value={name} onChange={event => setName(event.target.value)} maxLength={80}
             error={nameError} hint="Tersimpan hanya di akunmu setelah konfirmasi." />
           <Select label="Jenis motor" value={type} onChange={event => { setType(event.target.value); setPresetId('') }}>
@@ -326,7 +422,6 @@ export default function GarageWizard() {
           <option value="">Atur interval sendiri · Perlu data</option>
           {presets.map(item => <option key={item.id} value={item.id}>
             {item.kind === 'generic' ? 'Preset umum' : 'Pabrikan'} · {item.label}</option>)}</Select>
-        {row && mode === 'catalog' && <UnverifiedPhoto />}
         {data.unknownEnabled && <label className={wizard.check}><input type="checkbox" checked={unknown}
           onChange={event => { setUnknown(event.target.checked); setDistanceError('') }} />Odometer belum diketahui</label>}
         <TextField label="Pembacaan odometer" type="number" inputMode="decimal" min={0} max={999999999.99} step={0.01}
@@ -341,16 +436,16 @@ export default function GarageWizard() {
         })}>Simpan draf</Button>
       </div>
     </form>}
-    {review && <>
+    {visibleReview && <>
       <UnverifiedPhoto />
       <dl className={wizard.review}>
-        <dt>Motor</dt><dd>{[review.details.name, review.details.year, review.details.variant].filter(Boolean).join(' · ')}</dd>
-        <dt>Jenis</dt><dd>{review.details.configuration ? types[review.details.configuration] : 'Belum diketahui'}</dd>
-        <dt>Odometer</dt><dd>{review.intent.odometer.valueKm === null ? 'Belum diketahui' : format.format(review.intent.odometer.valueKm) + ' km'}</dd>
-        <dt>Preset</dt><dd>{review.details.preset ? <>
-          {review.details.preset.kind === 'generic' ? 'Preset umum' : 'Pabrikan'} · {review.details.preset.label}
-          <p>{review.details.preset.source}</p>
-          <ul>{review.details.preset.actions.map(item => <li key={item.name}>{item.name} · {format.format(item.kmInterval)} km atau {item.dayInterval} hari</li>)}</ul>
+        <dt>Motor</dt><dd>{[visibleReview.details.name, visibleReview.details.year, visibleReview.details.variant].filter(Boolean).join(' · ')}</dd>
+        <dt>Jenis</dt><dd>{visibleReview.details.configuration ? types[visibleReview.details.configuration] : 'Belum diketahui'}</dd>
+        <dt>Odometer</dt><dd>{visibleReview.intent.odometer.valueKm === null ? 'Belum diketahui' : format.format(visibleReview.intent.odometer.valueKm) + ' km'}</dd>
+        <dt>Preset</dt><dd>{visibleReview.details.preset ? <>
+          {visibleReview.details.preset.kind === 'generic' ? 'Preset umum' : 'Pabrikan'} · {visibleReview.details.preset.label}
+          <p>{visibleReview.details.preset.source}</p>
+          <ul>{visibleReview.details.preset.actions.map(item => <li key={item.name}>{item.name} · {format.format(item.kmInterval)} km atau {item.dayInterval} hari</li>)}</ul>
         </> : 'Atur interval · Perlu data'}</dd>
       </dl>
       <div className={wizard.actions}>
@@ -361,7 +456,7 @@ export default function GarageWizard() {
         }}>Ubah isian</Button>
       </div>
     </>}
-    <div className={wizard.actions}>
+    {!activeStep && <div className={wizard.actions}>
       {fromOnboarding && <Button variant="tertiary" disabled={!!busy || !online || !!recovery} onClick={() =>
         void perform('Menyimpan pilihan…', async () => {
           await send('/me/onboarding', { action: 'skip' }, 'PATCH')
@@ -369,6 +464,6 @@ export default function GarageWizard() {
         })}>Nanti saja</Button>}
       <Link href={garage}>Kembali ke Garasi</Link>
       <a href="/#garage">Buka Garasi lama</a>
-    </div>
+    </div>}
   </section>
 }

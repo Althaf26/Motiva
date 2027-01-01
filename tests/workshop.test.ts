@@ -87,6 +87,7 @@ test('consent accepts only the rider’s vehicle, refuses reassignment, and hand
   assert.equal(consentInput.safeParse({vehicleId:id, riderUserId:'other'}).success,false);
   let ownerMatch = false, updated = 0;
   const tx = fakeTx({
+    $queryRaw: async () => [],
     handoverSession: {
       async findFirst() {return pending},
       async updateMany({where,data}: {where:Prisma.HandoverSessionWhereInput; data:Prisma.HandoverSessionUncheckedUpdateManyInput}) {
@@ -100,6 +101,7 @@ test('consent accepts only the rider’s vehicle, refuses reassignment, and hand
       },
     },
     vehicle: {
+      async findFirstOrThrow() { return { id, archivedAt:null } },
       async findFirst({where}:{where:Prisma.VehicleWhereInput}) {
         assert.deepEqual(where,{id,userId:rider.userId});
         return ownerMatch ? {id} : null;

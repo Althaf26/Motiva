@@ -90,7 +90,7 @@ function odoForm(draft,id=db.active){
 function plusOdo(value){const n=$('#dialog [name=odo]');n.value=(+n.value+value).toFixed(2);n.oninput()}
 function odoHistory(){
  if(vehicle().pendingHistory?.has('logs'))return showHistory(vehicle(),'logs',odoHistory);
- const v=vehicle(),labels={manual:'Manual',trip:'Perjalanan',auto_estimate:'Estimasi',service:'Servis',workshop:'Bengkel',ocr:'Foto odometer',initial:'Awal'};
+ const v=vehicle(),labels={manual:'Manual',trip:'Perjalanan',auto_estimate:'Estimasi',service:'Servis',workshop:'Bengkel',ocr:'Foto odometer',initial:'Awal',restore:'Pulihkan motor'};
  modal('Riwayat odometer',`<div class="stack">${chart()}<div class="between"><h3>${esc(v.name)}</h3>${link('Perbarui','odoForm()')}</div><div>${v.logs.map(l=>`<div class="listrow logrow">${tile('gauge')}<div class="grow"><b>${num(l.odo)} km</b><div class="meta">${fmtDate(l.date)} · ${labels[l.source]}</div></div><b class="small ${l.delta<0?'yellow':'green'}">${l.delta>0?'+':''}${num(l.delta)} km</b></div>`).join('')}</div></div>`)
 }
 function partsPage(){

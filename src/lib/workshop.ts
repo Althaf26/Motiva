@@ -1,3 +1,4 @@
+import { lockVehicle } from './db';
 import { createHash, randomBytes } from 'node:crypto';
 import type { HandoverStatus, Prisma, UserRole } from '@prisma/client';
 import QRCode from 'qrcode';
@@ -196,14 +197,13 @@ function currentGrant(actor: Actor, session: Session, now: Date): Prisma.Handove
 export async function authorizeVehicle(db: Tx, rider: Actor, token: string, vehicleId: string) {
   const s = await readSession(db, rider, 'rider', token);
   requireOpen(s, 'pending');
-  const vehicle = await db.vehicle.findFirst({
-    where: { id: vehicleId, userId: rider.userId }, select: { id: true },
-  });
+  const vehicle = await db.vehicle.findFirst({ where: { id: vehicleId, userId: rider.userId }, select: { id: true } });
   if (!vehicle) throw new ApiError(404, 'VEHICLE_NOT_FOUND', 'Motor tidak ditemukan.');
+  await lockVehicle(db, rider.userId, vehicleId);
   const now = new Date();
   const result = await db.handoverSession.updateMany({
     where: currentGrant(rider, s, now),
-    data: { status: 'connected', riderUserId: rider.userId, vehicleId: vehicle.id, connectedAt: now },
+    data: { status: 'connected', riderUserId: rider.userId, vehicleId, connectedAt: now },
   });
   if (result.count !== 1) throw changed();
   return { ...statusView(s), status: 'connected' as const };
@@ -225,7 +225,7 @@ export async function readVehicle(db: Tx, actor: Actor, token: string) {
   const {userId, vehicleId} = linkedVehicle(s);
   const vehicle = await db.vehicle.findFirst({
     where: {
-      id: vehicleId, userId,
+      id: vehicleId, userId, archivedAt:null,
       handoverSessions: { some: currentGrant(actor, s, new Date()) },
     },
     select: vehicleFields,

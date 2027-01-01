@@ -9,11 +9,11 @@ export const GET = route({}, async ({ user }) => {
     select: {
       ...publicProfile,
       vehicles: {
-        where: { userId: user.userId },
+        where: { userId: user.userId, archivedAt: null },
         select: {
           id: true, nickname: true, brand: true, model: true, year: true, transmissionType: true,
           plateNumber: true, paintHex: true, currentOdometer: true, odometerKnown: true, isOdometerEstimated: true,
-          isPrimary: true,
+          isPrimary: true, restoredAt: true,
         },
         orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
       },

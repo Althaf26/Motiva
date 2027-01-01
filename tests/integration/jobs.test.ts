@@ -146,4 +146,56 @@ test("WIB worker recovers missed days once, deduplicates concurrent scans and re
   assert.equal(await prisma.notificationLog.count({where:{vehicleComponentId:distance.id}}),1);
   assert.equal((await prisma.notificationLog.findFirstOrThrow({where:{vehicleComponentId:calendar.id}})).state,"sent");
 
+  await t.test("archive waits for accepted delivery, holds other jobs, and restore reuses the due cycle", async () => {
+    const { changeVehicleLifecycle } = await import("@/lib/vehicle-lifecycle");
+    const { flushReminders } = await import("@/lib/jobs-outbox");
+    const { today, shift } = await import("@/lib/health");
+    const dueDate = new Date(shift(today(), -2));
+    const at = new Date(shift(today(), 1) + "T01:00:00Z");
+    const target = await prisma.vehicle.create({ data: {
+      userId:user.id, brand:"Fixture", model:"Archive", nickname:"Archive target",
+      currentOdometer:100, autoEstimateEnabled:true, autoEstimateDays:[1,2,3,4,5,6,7],
+      autoEstimateThrough:dueDate,
+      components:{create:["Dispatch","Held"].map(customName=>({
+        customName,zoneKey:"engine",kmInterval:1000,dayInterval:1,lastServiceOdo:0,
+        lastServiceDate:dueDate,baseDateConfirmed:true,
+      }))},
+    }, include:{components:true} });
+    const [first, held] = await Promise.all(target.components.map((part, i) =>
+      prisma.notificationLog.create({data:{
+        userId:user.id,vehicleId:target.id,vehicleComponentId:part.id,channel:"email",
+        lastServiceRefDate:dueDate,thresholdType:"overdue",nextTryAt:new Date(+at+(i?60000:0)),
+      }})
+    ));
+    const deliveries:string[]=[];
+    let started!: () => void, release!: () => void;
+    const dispatching=new Promise<void>(resolve=>{started=resolve;});
+    const resume=new Promise<void>(resolve=>{release=resolve;});
+    const sending=flushReminders(at,["email"],async notice=>{
+      if (notice.id===first.id) { deliveries.push(notice.id); started(); await resume; }
+      return "accepted";
+    });
+    await dispatching;
+    let finished=false;
+    const archive=prisma.$transaction(tx=>changeVehicleLifecycle(tx,user.id,target.id,
+      {action:"archive",revision:target.lifecycleRevision,wasActive:false})).then(value=>{finished=true;return value;});
+    await new Promise(resolve=>setTimeout(resolve,40));
+    assert.equal(finished,false);
+    release();
+    const archived=await archive;
+    await sending;
+    assert.equal((await prisma.notificationLog.findUniqueOrThrow({where:{id:first.id}})).state,"sent");
+    const later=new Date(+at+120000);
+    await flushReminders(later,["email"],async notice=>{deliveries.push(notice.id);return "accepted";});
+    assert.ok(!deliveries.includes(held.id));
+    assert.equal((await prisma.notificationLog.findUniqueOrThrow({where:{id:held.id}})).state,"queued");
+    await prisma.$transaction(tx=>changeVehicleLifecycle(tx,user.id,target.id,
+      {action:"restore",revision:archived.lifecycleRevision,odometerValue:110}));
+    await flushReminders(later,["email"],async notice=>{deliveries.push(notice.id);return "accepted";});
+    await flushReminders(later,["email"],async notice=>{deliveries.push(notice.id);return "accepted";});
+    assert.deepEqual(deliveries.filter(id=>[first.id,held.id].includes(id)),[first.id,held.id]);
+    assert.equal(await prisma.notificationLog.count({where:{vehicleId:target.id}}),2);
+    assert.equal(await prisma.odometerLog.count({where:{vehicleId:target.id,source:"auto_estimate"}}),0);
+  });
+
 });

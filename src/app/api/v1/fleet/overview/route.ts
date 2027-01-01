@@ -7,7 +7,7 @@ export const GET = route({pro:true, query:fleetQuery}, async ({user, query}) => 
     throw new ApiError(403,'RIDER_REQUIRED','Ringkasan kendaraan hanya tersedia bagi pengendara.')
   }
   const fleet = await prisma.vehicle.findMany({
-    where: {userId: user.userId},
+    where: {userId: user.userId, archivedAt:null},
     orderBy: [{nickname:'asc'}, {id:'asc'}],
     select: fleetSelect
   })

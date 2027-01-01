@@ -40,7 +40,7 @@ function vehicleView(v) {
     id:v.id, name:v.nickname||[v.brand,v.model].join(' '), brand:v.brand, model:v.model, year:v.year||'',
     plate:v.plateNumber||'', type:v.transmissionType, pic:v.setupSnapshot?'neutral':v.transmissionType==='sport_manual'?'cbr':'nmax',
     odo:v.currentOdometer, estimateLocked:v.estimateLocked, daily:v.dailyAvgKm, auto:v.autoEstimateEnabled, week:v.autoEstimateDays,
-    primary:v.isPrimary,attention:v.attention||[],components:[], records:[], trips:[], logs:[]
+    primary:v.isPrimary, restoredAt:v.restoredAt,attention:v.attention||[],components:[], records:[], trips:[], logs:[]
   };
 }
 function recordView(r) {
@@ -212,7 +212,7 @@ async function syncData() {
   const current=++sequence;
   const [user,rows]=await Promise.all([api('/me'),api('/vehicles?attention=true')]);
   if(current!==sequence)return false;
-  const vehicles=rows.map(vehicleView), active=vehicles.find(v=>v.primary)||vehicles[0];
+  const vehicles=rows.map(vehicleView), active=vehicles.find(v=>v.primary)||vehicles.find(v=>!v.restoredAt);
   if(active){
     Object.assign(active,await fetchDashboard(active.id));
     const key={service:'records',trips:'trips'}[page];

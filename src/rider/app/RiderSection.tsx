@@ -9,6 +9,7 @@ import { PageSkeleton, useVehicleContext } from './AppShell';
 import { dashboardOptions, denied, ReadError, type Vehicle, vehicleListOptions } from './queries';
 import { prefix, sections } from './routes';
 import { resolveVehicle } from './vehicle-context';
+import GarageLifecycle from './GarageLifecycle';
 import styles from './app-shell.module.css';
 import wizard from './garage-wizard.module.css';
 
@@ -159,12 +160,19 @@ function LinksFromHome() {
 }
 
 function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
-  const { accountId, read, selected, select, online } = useVehicleContext();
+  const { accountId, read, selected, select, online, notifyVehicleChange } = useVehicleContext();
+  const cache = useQueryClient();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [listStatus, setListStatus] = useState<'active' | 'archived' | 'all'>('active');
+  const [notice, setNotice] = useState('');
   const params = useSearchParams();
   const path = usePathname();
   const router = useRouter();
   const query = useQuery(vehicleListOptions(accountId, read));
   const list = denied(query.error) ? undefined : query.data;
+  const alternate = useQuery({ ...vehicleListOptions(accountId, read, listStatus),
+    enabled: section === 'garasi' && listStatus !== 'active' });
+  const displayed = listStatus === 'active' ? list : denied(alternate.error) ? undefined : alternate.data;
   const explicit = params.get('kendaraan');
   const target = list ? resolveVehicle(list, explicit, selected) : null;
   const unavailable = !!target && 'unavailable' in target;
@@ -179,27 +187,55 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
       router.replace(path + (next.size ? '?' + next.toString() : ''), { scroll: false });
     }
   }
+  async function lifecycleChanged(id: string, replacement?: string) {
+    if (replacement) choose(replacement);
+    else if (current?.id === id) select(null);
+    notifyVehicleChange(id, replacement);
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: [accountId, 'account', 'vehicles'] }),
+      cache.invalidateQueries({ queryKey: [accountId, 'vehicle', id] }),
+    ]);
+    setNotice('Status motor diperbarui.');
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+
   const added = list?.find(item => item.id === params.get('ditambahkan'));
   return (
     <section className={styles.card}>
-      <h1>{title}</h1>
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      {notice && <p role="status">{notice}</p>}
       {section === 'garasi' && added && <p role="status">{vehicleLabel(added)} tersimpan.</p>}
       {section === 'garasi' && list && <Link href={prefix + '/garasi/tambah'}>Tambah motor</Link>}
       <UpdateStatus query={query} resource="Daftar kendaraan" online={online} />
       {!list && !query.error && online && <PageSkeleton text="Memuat daftar kendaraan…" />}
-      {unavailable && <p role="alert">Kendaraan pada tautan tidak tersedia. Pilih kendaraan lain.</p>}
+      {unavailable && <p role="alert">Kendaraan pada tautan tidak tersedia atau sudah diarsipkan. Pilih kendaraan lain atau lihat Arsip di Garasi.</p>}
       {list && list.length === 0 && <><p>Belum ada kendaraan.</p>{section === 'beranda' && <Link href={prefix + '/garasi/tambah'}>Tambah motor</Link>}</>}
       {section === 'beranda' && current && <Dashboard vehicle={current} />}
       {list && list.length > 0 && <VehiclePicker items={list} id={current?.id ?? null} choose={choose} />}
-      {section === 'garasi' && list && (
-        <ul className={styles.rows}>
-          {list.map(item => <li key={item.id}>
+      {section === 'garasi' && list && <>
+        <div className={styles.picker}>
+          <label htmlFor="filter-garasi">Daftar Garasi</label>
+          <select id="filter-garasi" value={listStatus} onChange={event =>
+            setListStatus(event.target.value as typeof listStatus)}>
+            <option value="active">Tersedia</option>
+            <option value="archived">Arsip</option>
+            <option value="all">Semua motor</option>
+          </select>
+        </div>
+        {listStatus !== 'active' && <UpdateStatus query={alternate} resource="Daftar Garasi" online={online} />}
+        {!displayed && !alternate.error && online && <PageSkeleton text="Memuat daftar Garasi…" />}
+        {listStatus === 'archived' && displayed?.length === 0 && <p>Belum ada motor yang diarsipkan.</p>}
+        {displayed && <ul className={styles.rows}>
+          {displayed.map(item => <li key={item.id}>
             <span>{vehicleLabel(item)} · {item.currentOdometer === null ? 'Belum diketahui' : km.format(item.currentOdometer) + ' km'}</span>
-            {item.currentOdometer === null && <FirstReading vehicle={item} />}
+            {item.archivedAt && <strong>Diarsipkan</strong>}
+            {!item.archivedAt && item.currentOdometer === null && <FirstReading vehicle={item} />}
             {item.isPrimary && <strong>Motor utama</strong>}
+            {item.lifecycleRevision !== undefined && <GarageLifecycle vehicle={item} wasActive={current?.id === item.id}
+              candidates={list.filter(candidate => candidate.id !== item.id)} onChanged={lifecycleChanged} />}
           </li>)}
-        </ul>
-      )}
+        </ul>}
+      </>}
       {section === 'beranda' && <LinksFromHome />}
     </section>
   );

@@ -4,7 +4,8 @@ import { z } from 'zod';
 export const freshness = { vehicles: 30_000, dashboard: 15_000, inactive: 300_000 };
 
 const vehicle = z.object({
-  id: z.string(), isPrimary: z.boolean(), nickname: z.string().nullable(),
+  id: z.string(), archivedAt: z.string().nullable().optional(), restoredAt: z.string().nullable().optional(),
+  lifecycleRevision: z.number().int().optional(), isPrimary: z.boolean(), nickname: z.string().nullable(),
   model: z.string(), brand: z.string(), year: z.number().nullable(), plateNumber: z.string().nullable(),
   currentOdometer: z.union([z.number(), z.string()]).transform(Number).pipe(z.number().nonnegative()).nullable(),
 });
@@ -52,11 +53,11 @@ export function createReadClient() {
   } } });
 }
 
-export function vehicleListOptions(account: string, read: Read) {
+export function vehicleListOptions(account: string, read: Read, status: 'active' | 'archived' | 'all' = 'active') {
   return queryOptions({
-    queryKey: [account, 'account', 'vehicles', { attention: false }],
+    queryKey: [account, 'account', 'vehicles', { attention: false, status }],
     staleTime: freshness.vehicles,
-    queryFn: () => read('/vehicles', z.array(vehicle)),
+    queryFn: () => read(status === 'active' ? '/vehicles' : '/vehicles?status=' + status, z.array(vehicle)),
   });
 }
 

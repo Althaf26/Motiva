@@ -27,7 +27,7 @@ export const GET = route({}, async ({params,user}) => {
       }
     }),
     prisma.odometerLog.findMany({
-      where:{vehicleId:params.vehicleId,vehicle:where,source:{in:['manual','ocr','auto_estimate']}},
+      where:{vehicleId:params.vehicleId,vehicle:where,source:{in:['manual','ocr','auto_estimate','restore']}},
       orderBy:[{loggedAt:'desc'},{id:'desc'}],take:3,
       select:{id:true,source:true,loggedAt:true,odometerValue:true}
     })

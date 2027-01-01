@@ -35,6 +35,7 @@ enum TransmissionType {
 
 enum OdometerSource {
   manual
+  restore
   auto_estimate
   trip
   ocr
@@ -124,6 +125,9 @@ model PushSubscription {
 }
 
 model Vehicle {
+  archivedAt          DateTime?        @map("archived_at") @db.Timestamptz
+  restoredAt          DateTime?        @map("restored_at") @db.Timestamptz
+  lifecycleRevision   Int              @default(0) @map("lifecycle_revision")
   autoEstimateThrough DateTime         @default(now()) @map("auto_estimate_through") @db.Date
   id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId              String           @map("user_id") @db.Uuid

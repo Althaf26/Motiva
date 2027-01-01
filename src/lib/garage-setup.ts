@@ -208,7 +208,7 @@ function fingerprint(draft: z.infer<typeof draftRef>, value: Intent) {
 async function commit(tx: Tx, userId: string, operationId: string, value: Intent, now: Date) {
   const details = await resolve(tx, value)
   const { catalog, configuration, preset, variant, year, name } = details
-  const first = !await tx.vehicle.findFirst({ where: { userId }, select: { id: true } })
+  const first = !await tx.vehicle.findFirst({ where: { userId, archivedAt:null }, select: { id: true } })
   const km = value.odometer.valueKm
   const date = new Date(today(now))
   const vehicle = await tx.vehicle.create({ data: {

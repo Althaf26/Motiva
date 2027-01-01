@@ -267,6 +267,56 @@ async function test(){
     assert.equal(log[0].deltaKm,0)
     await api('POST',unknownPath+'/trips',201,{distanceKm:2,durationSec:300})
     assert.equal((await api('GET',unknownPath+'/dashboard',200)).vehicle.currentOdometer,log[0].odometerValue+2)
+    const life=(id:string)=>'/vehicles/'+id+'/lifecycle'
+    const current=(await api('GET',life(electric.id),200)).vehicle
+    const replacement=(await api('GET',life(one.vehicleId),200)).vehicle
+    const historyBefore=await api('GET','/vehicles/'+electric.id+'/odometer/logs',200)
+    const activeArchive={action:'archive',revision:current.lifecycleRevision,wasActive:true,
+      activeReplacementId:replacement.id,primaryReplacementId:replacement.id}
+    await api('POST',life(electric.id),400,activeArchive)
+    await api('POST',life(electric.id),404,activeArchive,randomUUID(),b)
+    await api('POST',life(electric.id),409,{...activeArchive,activeReplacementId:randomUUID()},randomUUID())
+    await api('POST',life(electric.id),409,{...activeArchive,revision:current.lifecycleRevision+1},randomUUID())
+    const archiveKey=randomUUID()
+    const archived=await api('POST',life(electric.id),200,activeArchive,archiveKey)
+    assert.deepEqual(await api('POST',life(electric.id),200,activeArchive,archiveKey),archived)
+    assert.ok(archived.archivedAt)
+    const activeAfter=await api('GET','/vehicles',200)
+    assert.ok(activeAfter.find((row:{id:string;isPrimary:boolean})=>row.id===replacement.id)?.isPrimary)
+    assert.ok(!activeAfter.some((row:{id:string})=>row.id===electric.id))
+    const meAfter=await api('GET','/me',200)
+    assert.ok(!meAfter.vehicles.some((row:{id:string})=>row.id===electric.id))
+    assert.ok((await api('GET','/vehicles?status=all',200)).find((row:{id:string})=>row.id===electric.id).archivedAt)
+    assert.deepEqual((await api('GET','/vehicles?status=archived',200)).map((row:{id:string})=>row.id),[electric.id])
+    const electricPath='/vehicles/'+electric.id
+    assert.deepEqual(await api('GET',electricPath+'/odometer/logs',200),historyBefore)
+    for(const [method,url,data] of [
+      ['PATCH',electricPath,{isPrimary:true}], ['DELETE',electricPath,undefined],
+      ['POST',electricPath+'/odometer',{odometerValue:11001}],
+      ['POST',electricPath+'/trips',{distanceKm:2,durationSec:300}],
+      ['POST',electricPath+'/service-records',{...row,odometerAtService:11000}],
+      ['POST',electricPath+'/components',{customName:'Arsip',zoneKey:'engine',kmInterval:10,dayInterval:10}],
+    ] as const) await api(method,url,409,data)
+    await api('POST',life(electric.id),409,{action:'restore',revision:archived.lifecycleRevision,odometerValue:10999},randomUUID())
+    const restoredVehicle=await api('POST',life(electric.id),200,{action:'restore',revision:archived.lifecycleRevision,odometerValue:11001},randomUUID())
+    assert.equal(restoredVehicle.id,electric.id)
+    assert.equal(restoredVehicle.isPrimary,false)
+    assert.equal(restoredVehicle.archivedAt,null)
+    assert.equal(restoredVehicle.estimateLocked,true)
+    const readings=await api('GET',electricPath+'/odometer/logs',200)
+    assert.equal(readings[0].source,'restore')
+    assert.equal(readings[0].deltaKm,0)
+    assert.deepEqual(readings.slice(1),historyBefore)
+
+    const only=await prisma.vehicle.create({data:{
+      userId:ids[1],brand:'Fixture',model:'Akhir',nickname:'Akhir',isPrimary:true,odometerKnown:false,
+    }})
+    const finalArchive=await api('POST',life(only.id),200,{action:'archive',revision:0,wasActive:true},randomUUID(),b)
+    assert.deepEqual(await api('GET','/vehicles',200,undefined,undefined,b),[])
+    const baselineRestore=await api('POST',life(only.id),200,
+      {action:'restore',revision:finalArchive.lifecycleRevision,odometerValue:0},randomUUID(),b)
+    assert.deepEqual(baselineRestore.odometer,{status:'known',valueKm:0})
+    assert.equal(baselineRestore.isPrimary,false)
     console.log('HTTP checks passed: '+checks)
   }finally{
     proc.kill('SIGTERM')

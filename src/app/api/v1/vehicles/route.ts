@@ -6,10 +6,13 @@ import { write } from '@/lib/db'
 import { vehicleSchema,addVehicle } from '@/lib/garage'
 import { maintenance, needsAttention, today } from '@/lib/health'
 
-const vehicleQuery = z.object({attention:z.enum(['true','false']).optional()})
+const vehicleQuery = z.object({
+  attention:z.enum(['true','false']).optional(), status:z.enum(['active','archived','all']).default('active'),
+})
 
 export const GET = route({query:vehicleQuery}, async ({user,query}) => {
-  const where = {userId:user.userId}
+  const where = {userId:user.userId, archivedAt:query.status === 'all' ? undefined :
+    query.status === 'active' ? null : {not:null}}
   const orderBy = [{isPrimary:'desc'},{createdAt:'asc'},{id:'asc'}] as const
   if(query.attention !== 'true')return (await prisma.vehicle.findMany({where,orderBy:[...orderBy]})).map(odometerView)
   const vehicles = await prisma.vehicle.findMany({
@@ -26,7 +29,7 @@ export const GET = route({query:vehicleQuery}, async ({user,query}) => {
   const asOf = today()
   return vehicles.map(({components,...v})=>({
     ...odometerView(v),
-    attention:components.flatMap(c=>{
+    attention:v.archivedAt ? [] : components.flatMap(c=>{
       const m=maintenance(v,c,asOf)
       if(!needsAttention(m.status))return []
       return [{id:c.id,customName:c.customName,maintenance:m}]

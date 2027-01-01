@@ -38,7 +38,7 @@ export function parseReading(text:string){
   return rows[0][0]
 }
 export async function readOdometer(userId:string,id:string,content:string){
-  await prisma.vehicle.findFirstOrThrow({where:{id,userId},select:{id:true}})
+  await prisma.vehicle.findFirstOrThrow({where:{id,userId,archivedAt:null},select:{id:true}})
   const apiKey=process.env.GOOGLE_VISION_API_KEY
   if(!apiKey)throw new ApiError(503,'OCR_DISABLED','Pembacaan foto belum diaktifkan. Gunakan input manual.')
   const key='ocr:'+today()+':'+userId

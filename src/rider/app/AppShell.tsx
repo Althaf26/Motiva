@@ -15,7 +15,8 @@ type ReadContext = {
   accountId: string;
   read: Read;
   selected: string | null;
-  select: (id: string) => void;
+  select: (id: string | null) => void;
+  notifyVehicleChange: (id: string, replacement?: string) => void;
   online: boolean;
   send: (path: string, body: unknown, method?: string, idempotencyKey?: string) => Promise<unknown>;
 };
@@ -39,6 +40,21 @@ function RiderData({ scope, actions, children }: {
   const [selected, select] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const verification = useRef<Promise<boolean> | null>(null);
+  const lifecycleChannel = useRef<BroadcastChannel | null>(null);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel !== 'function') return;
+    const channel = new BroadcastChannel('motiva.vehicles.' + scope.accountId);
+    lifecycleChannel.current = channel;
+    channel.onmessage = ({ data }) => {
+      if (!actions.current.credential(scope) || typeof data?.id !== 'string') return;
+      select(previous => previous === data.id ? (typeof data.replacement === 'string' ? data.replacement : null) : previous);
+      void client.invalidateQueries({ queryKey: [scope.accountId, 'account', 'vehicles'] });
+      void client.invalidateQueries({ queryKey: [scope.accountId, 'vehicle', data.id] });
+    };
+    return () => { lifecycleChannel.current = null; channel.close(); };
+  }, [actions, client, scope]);
+
   const read = useMemo<Read>(() => {
     const request = privateRead(
       () => actions.current.credential(scope),
@@ -116,7 +132,9 @@ function RiderData({ scope, actions, children }: {
 
   return (
     <QueryClientProvider client={client}>
-      <VehicleContext.Provider value={{ accountId: scope.accountId, read, send, selected, select, online }}>
+      <VehicleContext.Provider value={{ accountId: scope.accountId, read, send, selected, select, online,
+        notifyVehicleChange: (id, replacement) => lifecycleChannel.current?.postMessage({ id, replacement }),
+      }}>
         {children}
       </VehicleContext.Provider>
     </QueryClientProvider>

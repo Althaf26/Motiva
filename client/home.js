@@ -63,8 +63,8 @@ function render(){
    showHistory(vehicle(),historyKey,render);
    return;
  }
- const needVehicle=!vehicle()&&!['shops','portal'].includes(page);
- $('main').innerHTML=switcher+(needVehicle?emptyGarage():pages[page]());
+ const needVehicle=!vehicle()&&!['shops','portal'].includes(page)&&!(page==='garage'&&db.vehicles.length);
+ $('main').innerHTML=switcher+(needVehicle?(db.vehicles.length?'<div class="stack">'+empty('Pilih motor yang akan digunakan.')+btn('Buka Garasi',"go('garage')")+'</div>':emptyGarage()):pages[page]());
  $('footer').innerHTML=`<div class="between wrap"><span>Motiva &nbsp;·&nbsp; ${esc(db.user.name)}</span>${isPartner()?link(page==='portal'?'Kembali ke beranda':'Portal bengkel',page==='portal'?"go('home')":"go('portal')"):link('Profil dan pengaturan','profile()')}</div>`;
  document.title='Motiva — '+(routes[page]?.[0]||(page==='parts'?'Komponen':'Portal Bengkel'));
  if(page==='portal'&&isPartner())loadMerchant();
@@ -152,7 +152,7 @@ function homePage(){
  const v=vehicle(),last=v.logs[0],reading=v.reading;
  const updated=reading?localDay(reading.loggedAt):last?.date;
  const clock=reading?new Date(reading.loggedAt).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'}):'';
- const source={manual:'Manual',ocr:'Foto odometer',trip:'Perjalanan',service:'Servis',workshop:'Bengkel',auto_estimate:'Estimasi'}[reading?.source||last?.source];
+ const source={manual:'Manual',restore:'Pulihkan motor',ocr:'Foto odometer',trip:'Perjalanan',service:'Servis',workshop:'Bengkel',auto_estimate:'Estimasi'}[reading?.source||last?.source];
  const stamp=updated?(updated===today()?'hari ini':fmtDate(updated))+(clock?', '+clock:''):'Waktu belum diketahui';
  return `<section class="hero">
  <div class="heroLeft"><div class="motorIdentity"><div class="eyebrow">${stripes}Motor Aktif</div>

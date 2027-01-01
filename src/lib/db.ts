@@ -12,9 +12,12 @@ export function canonical(value:unknown):string {
   return JSON.stringify(value)??'null'
 }
 
-export async function lockVehicle(tx:Tx,userId:string,vehicleId:string){
+export async function lockVehicle(tx:Tx,userId:string,vehicleId:string, includeArchived=false){
   await tx.$queryRaw`SELECT id FROM vehicles WHERE id=${vehicleId}::uuid AND user_id=${userId}::uuid FOR UPDATE`
-  return tx.vehicle.findFirstOrThrow({where:{id:vehicleId,userId}})
+  const vehicle = await tx.vehicle.findFirstOrThrow({where:{id:vehicleId,userId}})
+  if (vehicle.archivedAt && !includeArchived)
+    throw new ApiError(409,'VEHICLE_ARCHIVED','Motor diarsipkan. Pulihkan sebelum mengubah data.')
+  return vehicle
 }
 export async function lockOwner(tx:Tx,userId:string){
   await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`

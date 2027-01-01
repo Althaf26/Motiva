@@ -1,9 +1,9 @@
 import { flushAuthMail } from "@/lib/auth-email-queue";
 import type { NotificationChannel, Prisma } from "@prisma/client";
-import { maintenance } from "@/lib/health";
+import { dueNotices, reminderVehicle } from "@/lib/jobs-notices";
 import { prisma, type Tx } from "@/lib/prisma";
 import { deliver, enabledChannels, type Deliver } from "@/lib/delivery";
-import { estimateWindow, schedule, threshold } from "@/lib/jobs-policy";
+import { estimateWindow, schedule } from "@/lib/jobs-policy";
 import { flushReminders } from "@/lib/jobs-outbox";
 
 type Batch = { count: number; done: boolean; cursor?: string };
@@ -37,13 +37,13 @@ const estimate: Task = async (tx, day) => {
   // Use the same vehicle row locks as all odometer-changing API operations.
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM vehicles
-    WHERE auto_estimate_enabled AND odometer_known AND NOT estimate_locked AND auto_estimate_through < ${day.toISOString().slice(0, 10)}::date
+    WHERE archived_at IS NULL AND auto_estimate_enabled AND odometer_known AND NOT estimate_locked AND auto_estimate_through < ${day.toISOString().slice(0, 10)}::date
     ORDER BY auto_estimate_through, id LIMIT 32 FOR UPDATE`;
   if (!rows.length) return { done: true, count: 0 };
   const vehicles = await tx.vehicle.findMany({ where: { id: { in: rows.map(row => row.id) } } });
   let count = 0;
   for (const vehicle of vehicles) {
-    if (!vehicle.odometerKnown || vehicle.estimateLocked) continue;
+    if (vehicle.archivedAt || !vehicle.odometerKnown || vehicle.estimateLocked) continue;
     const { dates, through } = estimateWindow(vehicle, day);
     const logs: Prisma.OdometerLogCreateManyInput[] = [];
     let reading = vehicle.currentOdometer;
@@ -76,30 +76,11 @@ const estimate: Task = async (tx, day) => {
 function enqueue(now: Date): Task {
   return async (tx, day, cursor) => {
     const rows = await tx.vehicleComponent.findMany({
-      where: { isActive: true, ...(cursor && { id: { gt: cursor } }) },
+      where: { isActive: true, vehicle:{ archivedAt:null }, ...(cursor && { id: { gt: cursor } }) },
       orderBy: { id: "asc" }, take: 200,
-      include: { vehicle: { include: { user: { select: {
-        notificationChannels: true, email: true, phoneWa: true,
-        pushSubscriptions: { take: 1, select: { id: true } },
-      } } } } },
+      include: { vehicle: reminderVehicle },
     });
-    const data: Prisma.NotificationLogCreateManyInput[] = [];
-    const date = day.toISOString().slice(0, 10);
-    for (const c of rows) {
-      const v = c.vehicle;
-      const thresholdType = threshold(maintenance(v, c, date));
-      if (!thresholdType) continue;
-      for (const channel of v.user.notificationChannels) {
-        const destination = channel === "web_push" ? v.user.pushSubscriptions.length :
-          channel === "email" ? v.user.email : v.user.phoneWa;
-        if (!destination) continue;
-        data.push({
-          userId: v.userId, vehicleId: v.id, vehicleComponentId: c.id,
-          lastServiceRefDate: c.lastServiceDate, channel, thresholdType,
-          createdAt: now, nextTryAt: now,
-        });
-      }
-    }
+    const data = dueNotices(rows, day.toISOString().slice(0, 10), now);
     const count = data.length ? (await tx.notificationLog.createMany({ data, skipDuplicates: true })).count : 0;
     return { count, done: rows.length < 200, cursor: rows.at(-1)?.id };
   };

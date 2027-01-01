@@ -45,7 +45,7 @@ Respons JSON yang berhasil memuat `success`, `data` dan `meta.timestamp`. Ekspor
 | `POST /workshop/handover/sessions/:token/complete` | Mitra | Mekanik simpan servis 1-tap (`is_verified_partner = true`, reset komponen ke 100%, tutup sesi) |
 | `GET /workshop/customers` | Mitra | Histori pelanggan bengkel mitra |
 
-## 18 operasi tambahan
+## 20 operasi tambahan
 
 | Operasi | Akses | Kegunaan |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ Respons JSON yang berhasil memuat `success`, `data` dan `meta.timestamp`. Ekspor
 | `GET /garage/setup` | Akun | Katalog terverifikasi, draf akun dan status simpan |
 | `GET /health` | Sesi atau publik | Kesiapan PostgreSQL, PostGIS dan preset |
 | `GET /me/onboarding` | Akun | Baca status onboarding rider |
+| `GET /vehicles/:vehicleId/lifecycle` | Akun | Baca status dan histori pengingat kendaraan |
 | `GET /vehicles/:vehicleId/service-records/:recordId` | Akun | Baca satu catatan servis |
 | `GET /workshop/handover/sessions/:token` | Mitra | Pantau status dan batas waktu sesi bengkel |
 | `GET /workshop/me` | Mitra | Daftar bengkel yang dikelola akun |
@@ -66,6 +67,7 @@ Respons JSON yang berhasil memuat `success`, `data` dan `meta.timestamp`. Ekspor
 | `POST /auth/session/revoke` | Sesi atau publik | Cabut sesi asal berdasarkan bearer tanpa mengubah cookie |
 | `POST /garage/setup` | Akun | Kelola draf, tinjau dan konfirmasi tambah motor |
 | `POST /handover/sessions/:token/revoke` | Pengendara | Cabut izin berbagi kendaraan |
+| `POST /vehicles/:vehicleId/lifecycle` | Akun | Arsipkan atau pulihkan kendaraan |
 | `POST /workshop/handover/sessions/:token/revoke` | Mitra | Batalkan sesi dari sisi bengkel |
 
 ## Panduan per modul

@@ -207,4 +207,37 @@ test('workshop backend on an empty disposable schema', async t => {
     assert.deepEqual(await customerHistory(prisma,other),[])
     await assert.rejects(customerHistory(prisma,other,shopId),{code:'PARTNER_NOT_FOUND'})
   })
+  await t.test('archive revokes a connected grant and preserves authorized workshop history', async () => {
+    const { changeVehicleLifecycle } = await import('@/lib/vehicle-lifecycle')
+    const { authorizeVehicle } = await import('@/lib/workshop')
+    const raceToken=makeToken()
+    await prisma.handoverSession.create({data:{
+      token:tokenDigest(raceToken),workshopId:shopId,status:'connected',expiresAt:validUntil,
+      riderUserId:rider.userId,vehicleId,
+    }})
+    const current=await prisma.vehicle.findUniqueOrThrow({where:{id:vehicleId}})
+    let staged!: () => void
+    let release!: () => void
+    const ready=new Promise<void>(resolve=>{staged=resolve})
+    const resume=new Promise<void>(resolve=>{release=resolve})
+    const archived=prisma.$transaction(async tx=>{
+      await changeVehicleLifecycle(tx,rider.userId,vehicleId,{
+        action:'archive',revision:current.lifecycleRevision,wasActive:false,
+      })
+      staged()
+      await resume
+    })
+    await ready
+    const competing=complete(raceToken,randomUUID())
+    release()
+    await archived
+    assert.equal((await competing).status,409)
+    assert.equal((await readSession(prisma,merchant,'workshop_admin',raceToken)).status,'revoked')
+    await assert.rejects(readVehicle(prisma,merchant,raceToken),{code:'SESSION_CHANGED'})
+    await assert.rejects(prisma.$transaction(tx=>authorizeVehicle(tx,rider,tokens.pending,vehicleId)),{code:'VEHICLE_ARCHIVED'})
+    assert.equal((await customerHistory(prisma,merchant,shopId)).length,1)
+    assert.equal(await prisma.serviceRecord.count({where:{vehicleId}}),1)
+    assert.equal(await prisma.trip.count({where:{vehicleId}}),1)
+  })
+
 })

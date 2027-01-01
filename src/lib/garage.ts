@@ -45,7 +45,7 @@ export async function addVehicle(tx:Tx,userId:string,body:z.infer<typeof vehicle
   const {isPrimary,...d}=body
   settings(!!d.autoEstimateEnabled,d.dailyAvgKm??20,d.autoEstimateDays??[1,2,3,4,5])
   await lockOwner(tx,userId)
-  const first=!(await tx.vehicle.findFirst({where:{userId},select:{id:true}}))
+  const first=!(await tx.vehicle.findFirst({where:{userId,archivedAt:null},select:{id:true}}))
   if(isPrimary&&!first)await tx.vehicle.updateMany({where:{userId,isPrimary:true},data:{isPrimary:false}})
   const templates=await tx.componentTemplate.findMany({where:{applicableTransmissions:{has:d.transmissionType}}})
   if(!templates.length)throw new ApiError(503,'PRESETS_MISSING','Preset belum dimuat oleh pengelola.')
@@ -78,7 +78,7 @@ export async function removeVehicle(tx:Tx,userId:string,id:string) {
   await tx.handoverSession.updateMany({where:{vehicleId:id,riderUserId:userId,status:'connected'},data:{status:'revoked'}})
   await tx.vehicle.delete({where:{id,userId}})
   if(current.isPrimary){
-    const next=await tx.vehicle.findFirst({where:{userId},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true}})
+    const next=await tx.vehicle.findFirst({where:{userId,archivedAt:null},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true}})
     if(next)await tx.vehicle.update({where:{id:next.id,userId},data:{isPrimary:true}})
   }
   return {id,deleted:true}

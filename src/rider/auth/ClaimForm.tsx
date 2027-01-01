@@ -23,18 +23,19 @@ async function request(action: string, body: object = {}): Promise<Result> {
     body: JSON.stringify({ action, ...body }),
   });
   const responseBody = await response.json();
+  if (response.status >= 500) throw new Error('Permintaan belum terkonfirmasi.');
   if (!response.ok || !responseBody.success) throw new ClaimError(responseBody.error?.message || 'Klaim belum dapat diproses.');
   return responseBody.data;
 }
-function Fields({ children, label, submit, busy }: {
-  children: ReactNode; label: string; submit: (data: FormData) => void; busy: boolean;
+function Fields({ children, label, submit, busy, disabled }: {
+  children: ReactNode; label: string; submit: (data: FormData) => void; busy: boolean; disabled?: boolean;
 }) {
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!busy) submit(new FormData(event.currentTarget));
+    if (!busy && !disabled) submit(new FormData(event.currentTarget));
   }
   return <form className={styles.form} onSubmit={send}>
-    {children}<Button type="submit" loadingLabel={busy ? 'Memproses…' : undefined}>{label}</Button>
+    {children}<Button disabled={disabled} type="submit" loadingLabel={busy ? 'Memproses…' : undefined}>{label}</Button>
   </form>;
 }
 const emailField = <TextField label="Email" name="email" type="email" required autoComplete="email" />;
@@ -108,12 +109,13 @@ export default function ClaimForm() {
     });
   }
   function cancel() {
+    const canceledGoogle = flow?.mode.startsWith('google');
     clearLink();
     setFlow(undefined);
     setProof(undefined);
     setOtp(false);
     setError('');
-    setMessage('Percobaan dibatalkan. Pilih metode untuk memulai kembali.');
+    setMessage(canceledGoogle ? 'Proses masuk dengan Google dibatalkan.' : 'Percobaan dibatalkan.');
   }
   function update(action: string, fields: object = {}) {
     if (!flow) return;
@@ -129,7 +131,7 @@ export default function ClaimForm() {
       } else setFlow(result);
     });
   }
-  function sessionAction(action: 'google' | 'commit', data: object) {
+  function sessionAction(action: 'google' | 'commit', data: { idToken?: string; intent?: string; password?: FormDataEntryValue | null }) {
     if (!flow) return;
     void run(async () => {
       const operation = async () => {
@@ -137,9 +139,13 @@ export default function ClaimForm() {
         if (result.accessToken) publishSessionEvent('login', crypto.randomUUID());
         return result;
       };
+      const coordinated = canRestoreSession();
+      if (!coordinated && (action === 'google' || data.intent === 'create')) {
+        throw new ClaimError('Sesi browser tidak dapat dikoordinasikan. Coba masuk kembali.');
+      }
       let result: Result;
       try {
-        result = canRestoreSession() ? await navigator.locks.request(sessionLock, operation) : await operation();
+        result = coordinated ? await navigator.locks.request(sessionLock, operation) : await operation();
       } catch (reason) {
         if (reason instanceof ClaimError) throw reason;
         const previous = await request('status', { id: flow.id });
@@ -163,13 +169,14 @@ export default function ClaimForm() {
 
   function mail(kind: 'owner' | 'email') {
     return <Fields label={cooldown ? 'Kirim tautan (' + cooldown + ' dtk)' : 'Kirim tautan'}
-      busy={busy || cooldown > 0} submit={form => update('mail', { kind, email: form.get('email') })}>
+      busy={busy} disabled={cooldown > 0} submit={form => update('mail', { kind, email: form.get('email') })}>
       {emailField}
     </Fields>;
   }
   function phone() {
     return <>
-      <Fields label="Kirim kode WhatsApp" busy={busy || cooldown > 0}
+      <Fields label={cooldown ? 'Kirim kode WhatsApp (' + cooldown + ' dtk)' : 'Kirim kode WhatsApp'}
+        busy={busy} disabled={cooldown > 0}
         submit={form => update('phone-request', { phone: form.get('phone') })}>
         <TextField label="Nomor WhatsApp lama" name="phone" type="tel" autoComplete="tel" required />
       </Fields>
@@ -185,7 +192,7 @@ export default function ClaimForm() {
       <AuthPrimaryLink href={prefix + '/masuk'}>Masuk</AuthPrimaryLink>
     </>;
     if (flow.nonce && flow.clientId && !flow.google) return <>
-      <p>Lanjutkan lewat pemilih akun Google.</p>
+      <p>Lanjutkan ke Motiva dengan akun pilihanmu.</p>
       <GoogleButton clientId={flow.clientId} nonce={flow.nonce}
         onCredential={idToken => sessionAction('google', { idToken })} onError={setError} />
     </>;
@@ -234,7 +241,11 @@ export default function ClaimForm() {
       setFlow(result);
     });
   }
-  return <AuthPageFrame title="Saya sudah punya akun Motiva" back={prefix + '/masuk'}>
+  const title = link ? 'Konfirmasi klaim akun'
+    : flow?.nonce ? 'Pilih akun Google'
+    : flow?.status === 'done' ? 'Klaim selesai'
+    : flow ? 'Verifikasi identitas' : 'Saya sudah punya akun Motiva';
+  return <AuthPageFrame title={title} back={prefix + '/masuk'}>
     {error && <p ref={alert} role="alert" tabIndex={-1}>{error}</p>}
     {message && <p role="status">{message}</p>}
     {loadingLink ? <p role="status">Memeriksa tautan…</p>

@@ -71,7 +71,7 @@ async function run(browser) {
   await page.getByRole('button', { name: 'Lanjutkan dengan Google' }).click();
   await page.getByRole('button', { name: 'Pilih akun Google' }).waitFor();
   await page.getByRole('button', { name: 'Batal', exact: true }).click();
-  await page.getByText(/Percobaan dibatalkan/).waitFor();
+  await page.getByText('Proses masuk dengan Google dibatalkan.').waitFor();
   assert.equal(await db.user.count({ where: { googleSub: 'fixture-google-new' } }), 0);
   await page.getByRole('button', { name: 'Lanjutkan dengan Google' }).click();
   await page.getByRole('button', { name: 'Pilih akun Google' }).click();
@@ -177,6 +177,29 @@ async function run(browser) {
   await otherTab.getByText('Perubahan akun tersimpan.').waitFor();
   assert.equal((await db.user.findUniqueOrThrow({ where: { email: 'phone-claim@example.test' } })).id, phoneUser.id);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: phoneUser.id } })).phoneWa, phone);
+
+  const workshopEmail = 'mitra@example.test';
+  const shop = await db.user.findUniqueOrThrow({ where: { email: workshopEmail } });
+  const shopRows = await db.workshop.findMany({
+    where: { ownerUserId: shop.id }, select: { id: true }, orderBy: { id: 'asc' },
+  });
+  assert.ok(shopRows.length);
+  const portalClaim = await send(first, 'start', { mode: 'email' });
+  await send(first, 'mail', { id: portalClaim.id, kind: 'owner', email: workshopEmail }, 202);
+  const portalLink = await mail(workshopEmail);
+  await send(second, 'verify-link', { token: portalLink.token, password: pass });
+  const portalLogin = await second.request.post(origin + '/api/v1/auth/email', {
+    data: { action: 'login', email: workshopEmail, password: pass },
+  });
+  assert.equal(portalLogin.status(), 200);
+  const portalUser = (await portalLogin.json()).data.user;
+  assert.equal(portalUser.id, shop.id);
+  assert.equal(portalUser.role, shop.role);
+  await b.goto(origin + '/workshop');
+  await b.getByRole('heading', { name: 'Portal Bengkel' }).waitFor();
+  assert.deepEqual(await db.workshop.findMany({
+    where: { ownerUserId: shop.id }, select: { id: true }, orderBy: { id: 'asc' },
+  }), shopRows);
 
   const expired = await send(second, 'start', { mode: 'email' });
   await db.riderIdentityClaim.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1) } });

@@ -1,6 +1,6 @@
 # Review exit gate Phase 7.5
 
-**Kedua paket lulus CI dengan provider tiruan. Exit gate teknis masih terbuka.** Altop menerima hasil untuk masuk review melalui E-12i. Source aplikasi terakhir yang diuji adalah `ee0546b`. Perubahan sampai `ab69637` hanya dokumen audit. Remote `main` masih `dbd8bff`. [Decision log](DECISION_LOG.md) · [Bukti paket Google dan klaim](PHASE_7_5_AUTH_ONBOARDING_AUDIT.md#bukti-implementasi-paket-google-dan-klaim)
+**Kedua paket dan uji ulang E-12j lulus CI dengan provider tiruan. Penutupan exit gate teknis menunggu keputusan Altop.** Altop menerima hasil untuk masuk review melalui E-12i. Source aplikasi pada review awal adalah `ee0546b` dan revisi perbaikan yang diuji adalah `8b8f172`. Remote `main` masih `dbd8bff`. [Decision log](DECISION_LOG.md) · [Bukti paket Google dan klaim](PHASE_7_5_AUTH_ONBOARDING_AUDIT.md#bukti-implementasi-paket-google-dan-klaim)
 
 ## Bukti yang diperiksa
 
@@ -13,10 +13,16 @@
 
 Build, typecheck, 50 operasi API, unit, DOM legacy, integrasi PostGIS, HTTP dan smoke Chromium lulus pada run terakhir. `python3 docs/development/verify_starter.py` memverifikasi 671 artefak dan 654 PNG. Hasil desain, matriks runtime dan lima blocker rilis tetap mengikuti sumber kanonik. [Matriks uji](../handoff/Motiva-Handoff-Test-Matrix-V1.csv) · [Backlog](../handoff/Motiva-Development-Backlog-V1.csv)
 
-## Temuan exit gate
+## Temuan exit gate pada review awal
 
 1. **Pemuatan Google tetap tampil saat SDK gagal.** Pada `ee0546b` di Chrome 159.0.8154.113, gunakan fixture `start` untuk membuka pemilih lalu blokir permintaan skrip GIS. Di 320×568 dan 1440×900, alert *Google Sign-In belum tersedia* dan status *Memuat pilihan masuk Google…* muncul bersamaan. Tombol Batal tetap mengembalikan pilihan metode. Acceptance perbaikan adalah status loading berhenti saat gagal, error tampil dengan jalur retry atau metode alternatif, dan tidak ada pembuatan akun maupun sesi. Kaitkan ke SC-01-02 dan SC-09-06. [Kontrol Google](../../src/rider/auth/GoogleButton.tsx#L41)
 2. **Klaim kehilangan respons setelah commit belum punya bukti browser.** Uji dua tab dan replay lulus. Simulasikan commit yang sukses, putuskan respons setelah server menyimpan, lalu verifikasi bahwa pemeriksaan status menampilkan hasil sebelumnya tanpa membuat akun, sesi atau pengaitan tambahan. Cakupan ini mengikuti acceptance paket dan terpisah dari simulasi kehilangan respons logout. [Smoke klaim dua tab](../../.github/scripts/rider-identity-smoke.cjs#L103) · [Kontrak paket](PHASE_7_5_AUTH_ONBOARDING_AUDIT.md#scope-dan-acceptance-paket-google-dan-klaim-akun-lama)
+
+## Uji ulang E-12j
+
+- Google SDK diblokir di Chrome 159.0.8154.113. Uji regresi gagal pada kode awal karena status loading masih terlihat. Pada revisi perbaikan, 320×568 dan 1440×900 menampilkan pesan gagal tanpa status loading, dan Batal mengembalikan pilihan metode. Smoke CI mengulang kegagalan SDK, memeriksa jumlah akun dan sesi, lalu menguji Google Sign-In tiruan setelah SDK tersedia.
+- Smoke klaim menjalankan `commit` pengaitan Google melalui server, membaca respons sukses, lalu memutus respons sebelum sampai ke browser. Browser melakukan tepat satu pemeriksaan status untuk ID klaim yang sama dan menampilkan hasil tersimpan. Jumlah akun, sesi dan pengaitan tetap sama saat replay. Uji klaim email dari dua tab tetap lulus. [Smoke identitas](../../.github/scripts/rider-identity-smoke.cjs)
+- [GitHub Actions 53108986630](https://github.com/Althaf26/Motiva/actions/runs/53108986630) lulus pada `8b8f172`. Build, typecheck, 54 unit, DOM legacy, integrasi PostGIS, HTTP dan Chromium lulus. Regresi `/workshop` mengulang login OTP, persetujuan QR serta baca ulang tepat satu catatan servis.
 
 ## Provider nyata · NOT RUN
 
@@ -31,4 +37,4 @@ Review ini menggunakan log dan fixture. Akses konfigurasi aktif, pengiriman prov
 ## Kesiapan Phase 7.6
 
 - **Siap untuk pembahasan kontrak.** Identitas stabil, sesi bersama, keputusan skip, dan jalur sementara ke Garasi legacy punya bukti. Phase 7.6 akan menyambungkan onboarding dan Garasi ke wizard kanonik yang sama. Tetapkan kontrak draf server per akun, retensi tujuh hari (E-12c), pemulihan saat sesi habis dan satu pembuatan kendaraan setelah konfirmasi. [Peta rute](../handoff/Motiva-Route-Map-V1.csv) · [Retensi draf](PHASE_7_5_AUTH_ONBOARDING_AUDIT.md#retensi-draf-dan-tujuan-cta--e-12c)
-- **Implementasi menunggu gate berikutnya.** Untuk Garasi, sepakati scope katalog pasar Indonesia dan sumber per tahun/varian, asal dan hak pakai foto, fallback manual serta versi preset. E-08 dan DEV-QA-11/20 masih terbuka. Siapkan ruang lingkup pertama dengan SC-02-01, acceptance resume SC-01-06/SC-08-07 dan isolasi akun. Selesaikan temuan auth di atas sebelum mengusulkan penutupan exit gate teknis. Provider nyata tetap menjadi prasyarat sebelum rilis atau cutover. [Roadmap](FRONTEND_ROADMAP.md) · [Keputusan terbuka](DECISION_LOG.md#pending-decisions--engineering-proposals)
+- **Implementasi menunggu gate berikutnya.** Untuk Garasi, sepakati scope katalog pasar Indonesia dan sumber per tahun/varian, asal dan hak pakai foto, fallback manual serta versi preset. E-08 dan DEV-QA-11/20 masih terbuka. Siapkan ruang lingkup pertama dengan SC-02-01, acceptance resume SC-01-06/SC-08-07 dan isolasi akun. Temuan auth di atas sudah lulus uji ulang. Penutupan exit gate teknis tetap menunggu keputusan Altop. Provider nyata tetap menjadi prasyarat sebelum rilis atau cutover. [Roadmap](FRONTEND_ROADMAP.md) · [Keputusan terbuka](DECISION_LOG.md#pending-decisions--engineering-proposals)

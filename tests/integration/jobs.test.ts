@@ -186,8 +186,9 @@ test("WIB worker recovers missed days once, deduplicates concurrent scans and re
     await sending;
     assert.equal((await prisma.notificationLog.findUniqueOrThrow({where:{id:first.id}})).state,"sent");
     const later=new Date(+at+120000);
-    await flushReminders(later,["email"],async notice=>{deliveries.push(notice.id);return "accepted";});
+    await runJobs(later,{channels:["email"],send:async notice=>{deliveries.push(notice.id);return "accepted";}});
     assert.ok(!deliveries.includes(held.id));
+    assert.equal(await prisma.odometerLog.count({where:{vehicleId:target.id}}),0);
     assert.equal((await prisma.notificationLog.findUniqueOrThrow({where:{id:held.id}})).state,"queued");
     await prisma.$transaction(tx=>changeVehicleLifecycle(tx,user.id,target.id,
       {action:"restore",revision:archived.lifecycleRevision,odometerValue:110}));

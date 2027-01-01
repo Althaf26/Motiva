@@ -11,6 +11,9 @@ test('vehicle context prioritizes an authorized URL, then tab and server default
   assert.deepEqual(resolveVehicle(list, '', 'a'), { unavailable: true });
   assert.deepEqual(resolveVehicle([{ ...list[0] }], null, null), { id: 'a' });
   assert.deepEqual(resolveVehicle([], null, null), { id: null });
+  const restored = { id: 'restored', isPrimary: false, restoredAt: '2027-01-01T00:00:00Z' };
+  assert.deepEqual(resolveVehicle([restored], null, null), { id: null });
+  assert.deepEqual(resolveVehicle([restored], null, 'restored'), { id: 'restored' });
 });
 
 test('the read cache deduplicates, expires separately by resource, and drops inactive snapshots', async t => {

@@ -142,7 +142,7 @@ export default function GarageLifecycle({ vehicle, candidates, wasActive, onChan
       openButton.current?.focus();
     }} onKeyDown={event => {
       if (event.key !== 'Tab') return;
-      const elements = [...event.currentTarget.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled')];
+      const elements = [...event.currentTarget.querySelectorAll<HTMLElement>('summary, a[href], button:enabled, input:enabled, select:enabled')];
       const first = elements[0], last = elements.at(-1);
       if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }

@@ -49,6 +49,30 @@ async function snapshot(email) {
   return { id: user.id, role: user.role, vehicles, services };
 }
 
+const googleScript = 'https://accounts.google.com/gsi/client';
+const sdkFixture = `window.google={accounts:{id:{
+  initialize(options){ this.options=options },
+  renderButton(node){ const button=document.createElement('button'); button.textContent='Pilih akun Google';
+    button.onclick=async()=>this.options.callback({credential:await window.fixtureCredential(this.options.nonce)});
+    node.append(button);
+  }
+}}};`;
+
+async function chooseGoogle(page) {
+  await page.goto(base + '/masuk');
+  await page.getByRole('link', { name: 'Lanjutkan dengan Google' }).click();
+  await page.getByRole('button', { name: 'Lanjutkan dengan Google' }).click();
+}
+
+async function verifyLoadFailure(page) {
+  await chooseGoogle(page);
+  await page.getByRole('alert').getByText('Google Sign-In belum tersedia.').waitFor();
+  assert.equal(await page.getByRole('status').getByText('Memuat pilihan masuk Google…').count(), 0,
+    'Google SDK failure removes the loading status');
+  await page.getByRole('button', { name: 'Batal', exact: true }).click();
+  await page.getByText('Proses masuk dengan Google dibatalkan.').waitFor();
+}
+
 async function run(browser) {
   const first = await isolated(browser);
   const second = await isolated(browser);
@@ -56,18 +80,16 @@ async function run(browser) {
   const otherTab = await first.newPage();
   await first.exposeFunction('fixtureCredential', nonce =>
     fakeGoogle('fixture-google-new', 'google-new@example.test', { nonce, hd: 'example.test' }));
-  await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
-    contentType: 'text/javascript',
-    body: `window.google={accounts:{id:{
-      initialize(options){ this.options=options },
-      renderButton(node){ const button=document.createElement('button'); button.textContent='Pilih akun Google';
-        button.onclick=async()=>this.options.callback({credential:await window.fixtureCredential(this.options.nonce)});
-        node.append(button);
-      }
-    }}};`,
+  let blockGoogle = true;
+  await page.route(googleScript, route => blockGoogle ? route.abort('failed') : route.fulfill({
+    contentType: 'text/javascript', body: sdkFixture,
   }));
-  await page.goto(base + '/masuk');
-  await page.getByRole('link', { name: 'Lanjutkan dengan Google' }).click();
+  const usersBefore = await db.user.count();
+  const sessionsBefore = await db.authSession.count();
+  await verifyLoadFailure(page);
+  assert.equal(await db.user.count(), usersBefore);
+  assert.equal(await db.authSession.count(), sessionsBefore);
+  blockGoogle = false;
   await page.getByRole('button', { name: 'Lanjutkan dengan Google' }).click();
   await page.getByRole('button', { name: 'Pilih akun Google' }).waitFor();
   await page.getByRole('button', { name: 'Batal', exact: true }).click();
@@ -114,17 +136,62 @@ async function run(browser) {
   assert.equal((await second.request.post(legacyUrl, { data: { idToken: legacyToken } })).status(), 409);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: old.id } })).googleSub, null);
 
-  const linking = await send(second, 'start', { mode: 'google' });
-  await send(second, 'google', { id: linking.id, idToken: await fakeGoogle(
-    'fixture-link-rider', oldEmail, { hd: 'example.test', nonce: linking.nonce },
-  ) });
+  const linkingPage = await second.newPage();
+  await second.exposeFunction('fixtureCredential', nonce =>
+    fakeGoogle('fixture-link-rider', oldEmail, { hd: 'example.test', nonce }));
+  await linkingPage.route(googleScript, route => route.fulfill({
+    contentType: 'text/javascript', body: sdkFixture,
+  }));
+  const attempt = linkingPage.waitForResponse(response => response.url() === claimUrl &&
+    response.request().postDataJSON()?.action === 'start');
+  await chooseGoogle(linkingPage);
+  const { data: linking } = await (await attempt).json();
+  await linkingPage.getByRole('button', { name: 'Pilih akun Google' }).click();
+  const passwordProof = linkingPage.getByRole('button', { name: 'Gunakan kata sandi Motiva' });
+  await passwordProof.waitFor();
   await send(second, 'commit', { id: linking.id, intent: 'link' }, 422);
-  await send(second, 'owner-password', { id: linking.id, email: oldEmail, password: pass });
-  const linked = await Promise.all([send(second, 'commit', { id: linking.id, intent: 'link' }),
-    send(second, 'commit', { id: linking.id, intent: 'link' })]);
-  assert.equal(linked.every(value => value.status === 'done'), true);
+  await passwordProof.click();
+  await linkingPage.getByLabel('Email', { exact: true }).fill(oldEmail);
+  await linkingPage.getByLabel('Kata sandi', { exact: true }).fill(pass);
+  await linkingPage.getByRole('button', { name: 'Verifikasi akun Motiva' }).click();
+  const confirmLink = linkingPage.getByRole('button', { name: 'Konfirmasi pengaitan Google' });
+  await confirmLink.waitFor();
+
+  const usersBeforeLink = await db.user.count();
+  const sessionsBeforeLink = await db.authSession.count();
+  let lost = null;
+  let confirmedStatus = null;
+  let commitRequests = 0;
+  let statusRequests = 0;
+  await linkingPage.route(claimUrl, async route => {
+    const payload = route.request().postDataJSON();
+    if (payload.action === 'commit') {
+      commitRequests++;
+      const response = await route.fetch();
+      lost = { id: payload.id, status: response.status(), data: (await response.json()).data };
+      await route.abort('failed');
+    } else if (payload.action === 'status') {
+      statusRequests++;
+      const response = await route.fetch();
+      confirmedStatus = (await response.json()).data;
+      await route.fulfill({ response });
+    } else await route.continue();
+  });
+  await confirmLink.click();
+  await linkingPage.getByText('Perubahan akun tersimpan.').waitFor();
+  assert.equal(commitRequests, 1, 'browser never resubmits the mutation');
+  assert.equal(statusRequests, 1, 'browser requests the committed result');
+  assert.equal(lost?.status, 200);
+  assert.equal(lost?.data.status, 'done');
+  assert.equal(confirmedStatus?.id, lost.id);
+  assert.equal(confirmedStatus?.status, 'done');
+  assert.equal((await send(second, 'commit', { id: lost.id, intent: 'link' })).status, 'done');
+  assert.equal(await db.user.count(), usersBeforeLink);
+  assert.equal(await db.authSession.count(), sessionsBeforeLink);
+  assert.equal(await db.user.count({ where: { googleSub: 'fixture-link-rider' } }), 1);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: old.id } })).googleSub, 'fixture-link-rider');
   assert.deepEqual(await snapshot(oldEmail), old);
+  console.log('PASS: Google SDK load failure clears loading; claim commit response loss restores the same result without another write or session');
   const existingLegacy = await second.request.post(legacyUrl, { data: { idToken: legacyToken } });
   assert.equal(existingLegacy.status(), 200);
   assert.equal((await existingLegacy.json()).data.user.id, old.id);
@@ -208,7 +275,9 @@ async function run(browser) {
   await Promise.all([first.close(), second.close()]);
 }
 
-(async () => {
+module.exports = { verifyLoadFailure };
+
+if (require.main === module) (async () => {
   const browser = await chromium.launch();
   try { await run(browser); }
   finally { await browser.close(); await db.$disconnect(); }

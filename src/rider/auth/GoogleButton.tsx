@@ -32,12 +32,13 @@ export function GoogleButton({ clientId, nonce, onCredential, onError }: {
 }) {
   const element = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onCredential, onError });
-  const [ready, setReady] = useState(false);
+  const [sdkPending, setSdkPending] = useState(true);
   useEffect(() => { callbacks.current = { onCredential, onError }; }, [onCredential, onError]);
   useEffect(() => {
     let enabled = true;
     const slot = element.current;
     if (!slot) return;
+    setSdkPending(true);
     load().then(api => {
       if (!enabled) return;
       api.initialize({ client_id: clientId, nonce, callback: ({ credential }) => {
@@ -46,9 +47,13 @@ export function GoogleButton({ clientId, nonce, onCredential, onError }: {
         else callbacks.current.onError('Google Sign-In dibatalkan.');
       } });
       api.renderButton(slot, { size: 'large', locale: 'id', text: 'continue_with' });
-      setReady(true);
-    }).catch(error => { if (enabled) callbacks.current.onError(error.message); });
+      setSdkPending(false);
+    }).catch(error => {
+      if (!enabled) return;
+      setSdkPending(false);
+      callbacks.current.onError(error.message);
+    });
     return () => { enabled = false; slot.replaceChildren(); };
   }, [clientId, nonce]);
-  return <div>{!ready && <p role="status">Memuat pilihan masuk Google…</p>}<div ref={element} /></div>;
+  return <div>{sdkPending && <p role="status">Memuat pilihan masuk Google…</p>}<div ref={element} /></div>;
 }

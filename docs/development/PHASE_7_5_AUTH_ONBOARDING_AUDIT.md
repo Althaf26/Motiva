@@ -92,6 +92,7 @@ Sebelum paket ini, `POST /auth/google` legacy dapat menautkan `sub` baru ke akun
 
 ## Bukti implementasi paket Google dan klaim
 
+- E-12i mencatat hasil paket dan pembukaan [review exit gate Phase 7.5](PHASE_7_5_EXIT_REVIEW.md).
 - E-12h terlaksana melalui `/rider-preview/klaim` dan `POST /api/v1/auth/claim`. Endpoint Google legacy memakai `sub` yang sudah tertaut dan mengarahkan pengaitan pertama ke klaim eksplisit. Challenge berakhir setelah 30 menit, dengan batas 5 menit untuk OTP dan nonce Google.
 - [GitHub Actions 53105771781](https://github.com/Althaf26/Motiva/actions/runs/53105771781) lulus pada `ee0546b` di Ubuntu x64 dengan PostGIS dan Chromium 145.0.7632.6. Build, typecheck, tes unit dan DOM, integrasi DB, HTTP, dan smoke lulus. `npm test` lokal lulus 54/54 dan pemeriksaan kontrak API meliputi 50 operasi.
 - SC-01-02 dan bagian autentikasi SC-01-03/04/05/06 diuji dengan fixture Google bertanda tangan, Resend, dan WhatsApp loopback. Skenario mencakup pembatalan, audience dan nonce salah, akun Google baru/kembali, email pihak ketiga, konflik antar-ID, replay di dua tab, kedaluwarsa, penambahan password Google-only, serta klaim OTP email dan phone-only. Bukti sebelum/sesudah memeriksa ID akun, kendaraan, dan histori servis. Uji akun bengkel memeriksa peran, kepemilikan bengkel dan akses portal setelah klaim. Smoke legacy juga mengulang OTP, persetujuan QR, catat servis dan baca ulang histori.

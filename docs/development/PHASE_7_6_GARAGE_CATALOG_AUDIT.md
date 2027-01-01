@@ -130,3 +130,11 @@ GitHub Actions lulus pada revisi aplikasi `7ed840a` di Ubuntu x64 dengan Node 22
 | Regresi · Simpan, sesi dan `/workshop` | Ulangi satu create, read-back Garasi, respons hilang setelah commit, preset yang berubah, serta fixture odometer `unknown` dan nol. Jalankan CI terisolasi termasuk OTP, QR dan baca ulang histori servis di `/workshop`. |
 
 Matriks kanonik tetap menjadi sumber status QA. Bukti fixture untuk siluet dan navigasi terpisah tidak menutup verifikasi provenance atau foto produksi. [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv)
+
+### Bukti implementasi E-08d
+
+Wizard membuka Model, Tahun, dan Varian sebagai layar tersendiri di rute preview yang sama. Pilihan disimpan ke draf setelah setiap langkah. Parameter `langkah` menangani riwayat browser dan dibatasi oleh pilihan yang sudah valid. Resume tetap berasal dari draf akun. Perubahan induk membatalkan pilihan turunan dan preset yang terkait. [Source wizard](../../src/rider/app/GarageWizard.tsx)
+
+Pemeriksaan Chromium lokal di macOS memakai API dan katalog tiruan. Layar dibandingkan dengan ekspor freeze pada lebar 320, 390, 768, 1024, dan 1440 px. Header wizard tampil hingga lebar tablet dan sidebar mulai 1024 px. Tab dan Shift+Tab diuji pada 390 px. Perangkat fisik dan pembaca layar belum diuji. [Indeks frame](../../design/phase-6/frozen/Preview-Index.csv)
+
+CI revisi `6474516` lulus dengan 54 unit test, 3 tes DOM legacy, 12 tes integrasi PostGIS, dan 132 pemeriksaan HTTP. Chromium 145 memverifikasi resume lintas pintu masuk, konflik revisi dua tab, katalog yang berubah, Back/Forward, fallback manual, reflow dan penempatan aksi *Kembali* pada lima lebar. Skenario regresi memulihkan respons simpan yang hilang untuk kendaraan `unknown`, menetapkan pembacaan pertama nol, dan membaca ulang histori servis dari alur OTP–QR di `/workshop`. Gate penulisan `unknown` tetap default nonaktif. [GitHub Actions E-08d](https://github.com/Althaf26/Motiva/actions/runs/53137228927)

@@ -6,10 +6,10 @@ function garagePage(){
  return `<div class="pagehead"><h1>Garasi Saya</h1>${btn('Tambah motor','vehicleForm()','plus')}</div>
  <div class="stack"><div class="grid2">${db.vehicles.map(v=>`<section class="card garagecard ${v.id===db.active?'active':''}">
  <div class="between">${v.id===db.active?`<div class="eyebrow">${stripes}Motor aktif</div>`:`<span class="meta">${presets[v.type]}</span>`}${ib('edit','Ubah motor',`vehicleForm('${v.id}')`,'outline')}</div>
- <button class="imageframe" onclick="selectVehicle('${v.id}')" aria-label="Pilih ${esc(v.name)}"><img src="${images[v.pic]}" alt=""></button>
+ <button class="imageframe" onclick="selectVehicle('${v.id}')" aria-label="Pilih ${esc(v.name)}"><img src="${images[v.pic]}" alt="${v.pic==='neutral'?'Foto belum terverifikasi':''}"></button>
  <div><h2>${esc(v.name)}</h2><p class="meta">${v.summary?.attentionIds.length??v.attention.length} komponen perlu perhatian</p><p class="subline">${v.plate?esc(v.plate)+' · ':''}${v.year} · ${presets[v.type]}</p></div>
- <div class="between"><b>${num(v.odo)} km</b><span class="meta">${num(v.daily)} km/hari</span></div>
- <div class="row">${btn(v.id===db.active?'Buka beranda':'Gunakan motor',`selectVehicle('${v.id}')`,'',v.id===db.active?'grow':'secondary grow')}${btn('Estimasi harian',`estimator('${v.id}')`,'gauge','secondary')}</div>
+ <div class="between"><b>${odoLabel(v.odo)}</b><span class="meta">${num(v.daily)} km/hari</span></div>
+ <div class="row">${btn(v.id===db.active?'Buka beranda':'Gunakan motor',`selectVehicle('${v.id}')`,'',v.id===db.active?'grow':'secondary grow')}${v.odo==null?btn('Catat pembacaan pertama',`odoForm(undefined,'${v.id}')`,'gauge','secondary'):btn(v.estimateLocked?'Proyeksi jarak':'Estimasi harian',`estimator('${v.id}')`,'gauge','secondary')}</div>
  </section>`).join('')}</div><div class="hint">Motor baru memakai ilustrasi sesuai kelompok motor. Interval awal adalah contoh. Sesuaikan di menu Komponen setelah memilih motor.</div></div>`
 }
 function vehicleForm(id){
@@ -48,18 +48,23 @@ function deleteVehicle(id){
 }
 function estimator(id=db.active){
  const v=db.vehicles.find(v=>v.id===id);
- modal('Estimasi harian',`<form class="stack"><b>${esc(v.name)}</b>${toggle('auto','Tambahkan jarak otomatis',v.auto)}
+ modal('Estimasi harian',`<form class="stack"><b>${esc(v.name)}</b>${v.estimateLocked?'':toggle('auto','Tambahkan jarak otomatis',v.auto)}
  ${field('Jarak rata-rata per hari (km)','daily',v.daily,dailyAttrs)}
- <div class="field">Hari berkendara<div class="week">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map((d,i)=>`<label><input type="checkbox" name="day" value="${i+1}" ${v.week.includes(i+1)?'checked':''}><span>${d}</span></label>`).join('')}</div></div>
- <div class="hint">Mulai besok, jarak ditambahkan pada hari terpilih pada pukul 00.30 WIB. Periksa kembali angka perkiraan sebelum mencatat perjalanan tambahan.</div>
+ <div class="field" ${v.estimateLocked?'hidden':''}>Hari berkendara<div class="week">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map((d,i)=>`<label><input type="checkbox" name="day" value="${i+1}" ${v.week.includes(i+1)?'checked':''}><span>${d}</span></label>`).join('')}</div></div>
+ <div class="hint">${v.estimateLocked?'Jarak rata-rata hanya dipakai untuk proyeksi.':'Mulai besok, jarak ditambahkan pada hari terpilih pada pukul 00.30 WIB. Periksa kembali angka perkiraan sebelum mencatat perjalanan tambahan.'}</div>
  <div class="warn"></div>${submit('Simpan pengaturan')}</form>`);
  onForm(async(d,f)=>{const week=new FormData(f).getAll('day').map(Number);
  if(d.auto&&(!week.length||+d.daily<=0)){f.querySelector('.warn').textContent='Masukkan jarak di atas nol dan pilih minimal satu hari.';return false}
  await api(vehiclePath('',id),'PATCH',{dailyAvgKm:+d.daily,autoEstimateEnabled:!!d.auto,autoEstimateDays:week});await finish('Estimasi harian disimpan')});
 }
-function odoForm(draft){
- const v=vehicle(),key=operationKey();
- modal('Perbarui odometer',`<form class="stack"><div class="between wrap"><b>${esc(v.name)}</b><span class="meta">Saat ini ${num(v.odo)} km</span></div>
+function odoForm(draft,id=db.active){
+ const v=db.vehicles.find(item=>item.id===id),key=operationKey();
+ if(v.odo==null){
+   modal('Catat pembacaan pertama',`<form class="stack">${field('Odometer (km)','odo','',odoAttrs)}<div class="warn" role="alert"></div>${submit('Simpan pembacaan')}</form>`);
+   onForm(async d=>{const body={odometerValue:+d.odo,firstReading:true};await api(vehiclePath('/odometer',id),'POST',body,key(body));await finish('Pembacaan pertama disimpan')});
+   return
+ }
+ modal('Perbarui odometer',`<form class="stack"><div class="between wrap"><b>${esc(v.name)}</b><span class="meta">Saat ini ${odoLabel(v.odo)}</span></div>
  ${field('Odometer terbaru (km)','odo',draft??v.odo,odoAttrs)}
  <div class="row">${[10,25,50,100].map(d=>`<button type="button" class="chip grow" onclick="plusOdo(${d})">+${d}</button>`).join('')}</div>
  <div id="delta" class="hint"></div>${isPro()?`<label class="btn secondary small">${icon('camera',18)}Kirim foto ke Google Vision (maks. 4 MB)<input type="file" id="odoImage" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onchange="readOcr(this)"></label>`:'<span class="meta">Pembacaan foto odometer tersedia untuk paket Pro.</span>'}<div id="override" hidden><label class="row small"><input type="checkbox" name="force">Saya mengonfirmasi koreksi angka odometer ke nilai lebih kecil.</label></div><div class="warn"></div>

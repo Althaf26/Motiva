@@ -3,6 +3,7 @@ function serviceForm(selected='',partner=false){
  const session=partner?merchant.session:null;
  if(partner&&(!session||session.status!=='connected'||expired(session)||!merchant.vehicle)){render();return}
  const v=partner?merchant.vehicle:vehicle(),parts=ranked(v);
+ if(v.odo==null){if(partner){toast('Rider perlu mengonfirmasi pembacaan odometer pertama.');return}odoForm();return}
  if(!parts.length){modal('Komponen belum tersedia',partner?'<p>Motor ini belum memiliki komponen aktif.</p>':btn('Kelola komponen',"go('parts')",'settings'));return}
  const target=parts.find(c=>c.id===selected);if(target)parts.splice(parts.indexOf(target),1),parts.unshift(target);
  const key=operationKey(),shop=partner?session.workshop.name:'';

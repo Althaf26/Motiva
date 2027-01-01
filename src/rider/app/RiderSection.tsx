@@ -77,7 +77,7 @@ function Dashboard({ vehicle }: { vehicle: Vehicle }) {
       <UpdateStatus query={query} resource="Ringkasan" online={online} />
       {snapshot && (
         <>
-          <div className={styles.metric}><span>Odometer</span><strong>{km.format(snapshot.vehicle.currentOdometer)} km</strong></div>
+          <div className={styles.metric}><span>Odometer</span><strong>{snapshot.vehicle.currentOdometer === null ? 'Belum diketahui' : km.format(snapshot.vehicle.currentOdometer) + ' km'}</strong></div>
           <h2>Perlu perhatian</h2>
           {snapshot.maintenanceSummary.attentionIds.length ? (
             <ul className={styles.rows}>
@@ -125,19 +125,23 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
       router.replace(path + (next.size ? '?' + next.toString() : ''), { scroll: false });
     }
   }
+  const added = list?.find(item => item.id === params.get('ditambahkan'));
   return (
     <section className={styles.card}>
       <h1>{title}</h1>
+      {section === 'garasi' && added && <p role="status">{vehicleLabel(added)} tersimpan.</p>}
+      {section === 'garasi' && list && <Link href={prefix + '/garasi/tambah'}>Tambah motor</Link>}
       <UpdateStatus query={query} resource="Daftar kendaraan" online={online} />
       {!list && !query.error && online && <PageSkeleton text="Memuat daftar kendaraan…" />}
       {unavailable && <p role="alert">Kendaraan pada tautan tidak tersedia. Pilih kendaraan lain.</p>}
-      {list && list.length === 0 && <><p>Belum ada kendaraan.</p><a href="/#garage">Tambah motor</a></>}
+      {list && list.length === 0 && <><p>Belum ada kendaraan.</p>{section === 'beranda' && <Link href={prefix + '/garasi/tambah'}>Tambah motor</Link>}</>}
       {section === 'beranda' && current && <Dashboard vehicle={current} />}
       {list && list.length > 0 && <VehiclePicker items={list} id={current?.id ?? null} choose={choose} />}
       {section === 'garasi' && list && (
         <ul className={styles.rows}>
           {list.map(item => <li key={item.id}>
-            <span>{vehicleLabel(item)}</span>
+            <span>{vehicleLabel(item)} · {item.currentOdometer === null ? 'Belum diketahui' : km.format(item.currentOdometer) + ' km'}</span>
+            {item.currentOdometer === null && <a href="/#garage">Catat pembacaan pertama di Garasi lama</a>}
             {item.isPrimary && <strong>Motor utama</strong>}
           </li>)}
         </ul>

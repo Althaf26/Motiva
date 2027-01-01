@@ -79,7 +79,7 @@ function emptyGarage(){
  <div class="stage"><div class="motor"><img src="${images.nmax}" alt="Ilustrasi skuter"></div></div></section>`
 }
 function pickVehicle(){
- modal('Pilih motor',`<div class="stack"><div>${db.vehicles.map(v=>`<button class="listrow" onclick="selectVehicle('${v.id}')"><img class="thumb" src="${images[v.pic]}" alt=""><span class="grow"><b>${esc(v.name)}</b><div class="meta">${esc(v.plate)||presets[v.type]} · ${num(v.odo)} km</div></span>${v.id===db.active?'<span class="accent">'+icon('check')+'</span>':end}</button>`).join('')}</div>${btn('Tambah motor','vehicleForm()','plus','secondary')}</div>`)
+ modal('Pilih motor',`<div class="stack"><div>${db.vehicles.map(v=>`<button class="listrow" onclick="selectVehicle('${v.id}')"><img class="thumb" src="${images[v.pic]}" alt=""><span class="grow"><b>${esc(v.name)}</b><div class="meta">${esc(v.plate)||presets[v.type]} · ${odoLabel(v.odo)}</div></span>${v.id===db.active?'<span class="accent">'+icon('check')+'</span>':end}</button>`).join('')}</div>${btn('Tambah motor','vehicleForm()','plus','secondary')}</div>`)
 }
 let switchQueue=Promise.resolve();
 function selectVehicle(id){
@@ -135,7 +135,7 @@ function toggle(name,label,on){return `<label class="between switch"><span>${lab
 function zonesFor(v){return {...zones,...(v.type==='electric'?{engine:'Motor listrik',fuel:'Baterai traksi'}:{})}}
 function motor(v,expanded=false){
  const parts=ranked(v),pos=v.pic==='nmax'?[[37,74],[27,46],[72,36],[84,78],[16,73],[55,57]]:[[49,66],[66,54],[36,42],[84,73],[26,73],[54,28]];
- return `<div class="motor"><img src="${images[v.pic]}" draggable="false" alt="Ilustrasi ${v.pic==='nmax'?'skuter':'motor sport'} dilihat dari samping">
+ return `<div class="motor"><img src="${images[v.pic]}" draggable="false" alt="${v.pic==='neutral'?'Foto belum terverifikasi':v.pic==='nmax'?'Ilustrasi skuter':'Ilustrasi motor sport'}">
 
  ${Object.entries(zonesFor(v)).map(([k,label],i)=>{const c=parts.find(c=>c.z===k);let text=c?statusLabel(c):'Kosong';
  return `<button class="hot ${c?.status||'neutral'}" aria-label="${esc(label)}, ${text}" onclick="openZone('${k}')" style="--x:${pos[i][0]}%;--y:${pos[i][1]}%"><svg viewBox="0 0 42 42" aria-hidden="true" class="indicatorSVG" data-zone="${k}"><g class="pulse" fill="currentColor"><circle cx="21" cy="21" r="17" opacity=".14"/><circle cx="21" cy="21" r="13" fill-opacity=".25" stroke="currentColor" stroke-width="1.25"/></g><circle cx="21" cy="21" r="6.5" fill="currentColor" stroke="#fff8" stroke-width="1"/></svg><span>${label}<b>${c?percent(c.eff):'—'}</b></span></button>`}).join('')}</div>`;
@@ -158,7 +158,7 @@ function homePage(){
  <div class="heroLeft"><div class="motorIdentity"><div class="eyebrow">${stripes}Motor Aktif</div>
  <h1><button class="model" onclick="pickVehicle()" title="Ganti motor aktif"><span>${esc(v.name)}</span>${icon('down',25)}</button></h1>
  <div class="row vehicleMeta">${v.plate?`<span class="plate">${esc(v.plate)}</span>`:''}${v.year}${dot}${presets[v.type]}</div></div>
- <div class="odo"><div class="row odoLabel">${icon('gauge',18)} Odometer ${dot}<button class="meta" onclick="odoHistory()">${v.estimated && source!=='Estimasi'?'Estimasi · ':''}${source||'Diperbarui'} · ${stamp}</button></div><div class="reading">${num(v.odo)} <span>km</span></div></div>
+ <div class="odo"><div class="row odoLabel">${icon('gauge',18)} Odometer ${dot}<button class="meta" onclick="odoHistory()">${v.estimated && source!=='Estimasi'?'Estimasi · ':''}${source||'Diperbarui'} · ${stamp}</button></div><div class="reading">${v.odo==null?'Belum diketahui':num(v.odo)+' <span>km</span>'}</div></div>
  <div class="row heroActions">${btn('Perbarui Odometer','odoForm()','edit')}${btn('Catat Servis','serviceForm()','plus','secondary')}</div></div>
  <div class="stage">${motor(v)}</div>
  ${ib('expand','Perbesar tampilan motor','expandMotor()','expand')}

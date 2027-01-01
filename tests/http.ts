@@ -5,6 +5,7 @@ import {createServer} from 'node:net'
 import {setTimeout as delay} from 'node:timers/promises'
 import {prisma} from '@/lib/prisma'
 import {signAccess} from '@/lib/auth-credentials'
+import {garageAction,garageWrite} from '@/lib/garage-setup'
 import {today,shift} from '@/lib/health'
 
 async function test(){
@@ -17,9 +18,11 @@ async function test(){
   })
   const base='http://127.0.0.1:'+port, root=base+'/api/v1'
   const proc=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{
-    env:{...process.env,NODE_ENV:'production',APP_URL:base,OTP_DEV_MODE:'false'},stdio:['ignore','inherit','inherit']
+    env:{...process.env,NODE_ENV:'production',APP_URL:base,OTP_DEV_MODE:'false',RIDER_UNKNOWN_ODOMETER_ENABLED:'true'},stdio:['ignore','inherit','inherit']
   })
   const ids:string[]=[]
+  const catalogIds:string[]=[]
+  const presetIds:string[]=[]
   let checks=0
   try{
     for(let i=0;i<80;i++){
@@ -169,10 +172,104 @@ async function test(){
     await api('PATCH',path,200,{isPrimary:true})
     await api('DELETE',path,200)
     assert.equal((await api('GET','/vehicles',200))[0].isPrimary,true)
+    const setup='/garage/setup'
+    const presetData={kind:'manufacturer',source:'Synthetic CI fixture',transmission:'matic_cvt' as const,
+      actions:[{name:'Aksi fixture',zoneKey:'engine',kmInterval:1000,dayInterval:30}]}
+    const preset1=await prisma.garagePreset.create({data:{...presetData,label:'Fixture v1'}})
+    const preset2=await prisma.garagePreset.create({data:{...presetData,label:'Fixture v2'}})
+    presetIds.push(preset1.id,preset2.id)
+    const catalog=await prisma.garageCatalogEntry.create({data:{
+      market:'ID',brand:'Fixture',model:'Motor',variant:'A',year:2024,transmission:'matic_cvt',
+      provenance:'Synthetic CI fixture',revision:1,published:true,presetId:preset1.id,
+    }})
+    catalogIds.push(catalog.id)
+    const draftRequest=(revision:number, presetVersionId:string, expected:unknown=null)=>({
+      action:'draft',expected,selection:{path:'catalog',step:'review',
+        catalog:{catalogEntryId:catalog.id,catalogRevision:revision},presetVersionId},
+    })
+    const ref=(draft:{id:string;revision:number})=>({draftId:draft.id,revision:draft.revision})
+    const makeReview=(saved:{id:string;revision:number}, revision:number, presetVersionId:string)=>({
+      action:'review',draft:ref(saved),intent:{identity:{kind:'catalog',catalogEntryId:catalog.id,catalogRevision:revision},
+        presetVersionId,odometer:{status:'known',valueKm:0}},
+    })
+    const firstDraft=await api('POST',setup,200,draftRequest(1,preset1.id))
+    assert.equal((await api('GET',setup,200)).draft.id,firstDraft.id)
+    assert.equal((await api('GET',setup,200,undefined,undefined,b)).draft,null)
+    assert.equal((await api('POST',setup,200,draftRequest(1,preset1.id,ref(firstDraft)))).expiresAt,firstDraft.expiresAt)
+    const stale=await api('POST',setup,200,makeReview(firstDraft,1,preset1.id))
+    await prisma.garageCatalogEntry.update({where:{id:catalog.id},data:{presetId:preset2.id}})
+    await api('POST',setup,409,{...makeReview(firstDraft,1,preset1.id),action:'commit',operationId:stale.operationId})
+    assert.equal((await api('GET',setup,200)).draft.selection.step,'details')
+    const next=await api('POST',setup,200,draftRequest(2,preset2.id,ref(firstDraft)))
+    await api('POST',setup,409,draftRequest(2,preset2.id,ref(firstDraft)))
+    const review=makeReview(next,2,preset2.id)
+    const reviewed=await api('POST',setup,200,review)
+    const command={...review,action:'commit',operationId:reviewed.operationId}
+    await api('GET',setup+'?operationId='+reviewed.operationId,404,undefined,undefined,b)
+    const [one,two]=await Promise.all([api('POST',setup,200,command),api('POST',setup,200,command)])
+    assert.deepEqual(one,two)
+    assert.deepEqual(await api('GET',setup+'?operationId='+reviewed.operationId,200),one)
+    await api('POST',setup,409,{...command,intent:{...command.intent,odometer:{status:'known',valueKm:1}}})
+    const zero=(await api('GET','/vehicles/'+one.vehicleId+'/dashboard',200)).vehicle
+    assert.deepEqual(zero.odometer,{status:'known',valueKm:0})
+    assert.equal(zero.setupSnapshot.preset.id,preset2.id)
+    assert.equal((await api('GET','/vehicles',200))[0].id,electric.id)
+    const secondDraft=await api('POST',setup,200,draftRequest(2,preset2.id))
+    const secondReview=makeReview(secondDraft,2,preset2.id)
+    const timed=await api('POST',setup,200,secondReview)
+    await prisma.garageOperation.update({where:{id:timed.operationId},data:{expiresAt:new Date(Date.now()-1000)}})
+    await api('POST',setup,409,{...secondReview,action:'commit',operationId:timed.operationId})
+    const second=await api('POST',setup,200,secondReview)
+    const another=await api('POST',setup,200,{...secondReview,action:'commit',operationId:second.operationId})
+    assert.notEqual(another.vehicleId,one.vehicleId)
+    await prisma.garageOperation.update({where:{id:second.operationId},data:{receiptUntil:new Date(0),expiresAt:new Date(0)}})
+    assert.equal((await api('GET',setup+'?operationId='+second.operationId,200)).status,'expired')
+    const manualDraft=await api('POST',setup,200,{action:'draft',expected:null,selection:{step:'review',path:'manual'}})
+    await api('PATCH','/me/onboarding',200,{action:'skip'})
+    assert.equal((await api('GET',setup,200)).draft.id,manualDraft.id)
+    await api('POST',setup,200,{action:'restart',expected:ref(manualDraft)})
+    const expiredDraft=await api('POST',setup,200,{action:'draft',expected:null,selection:{step:'review',path:'manual'}})
+    await prisma.garageDraft.update({where:{id:expiredDraft.id},data:{expiresAt:new Date(0)}})
+    assert.equal((await api('GET',setup,200)).draft,null)
+    const privateDraft=await api('POST',setup,200,{action:'draft',expected:null,selection:{step:'review',path:'manual'}})
+    const unknownReview={action:'review',draft:ref(privateDraft),intent:{
+      identity:{kind:'manual',name:'Motor privat fixture'},odometer:{status:'unknown',valueKm:null},
+    }}
+    assert.notEqual(process.env.RIDER_UNKNOWN_ODOMETER_ENABLED,'true')
+    await assert.rejects(garageWrite(ids[0],garageAction.parse(unknownReview)),{code:'UNKNOWN_ODOMETER_DISABLED'})
+    const unknownOperation=await api('POST',setup,200,unknownReview)
+    assert.doesNotMatch(JSON.stringify(await api('GET',setup,200)),/Motor privat fixture/)
+    const unknownResult=await api('POST',setup,200,{...unknownReview,action:'commit',operationId:unknownOperation.operationId})
+    const unknownPath='/vehicles/'+unknownResult.vehicleId
+    const unknownDashboard=await api('GET',unknownPath+'/dashboard',200)
+    assert.deepEqual(unknownDashboard.vehicle.odometer,{status:'unknown',valueKm:null})
+    assert.equal(unknownDashboard.vehicle.currentOdometer,null)
+    assert.equal((await api('GET','/me',200)).vehicles.find((item:{id:string})=>item.id===unknownResult.vehicleId).currentOdometer,null)
+    assert.equal((await api('GET',setup,200,undefined,undefined,b)).catalog.length,1)
+    await api('POST',unknownPath+'/trips',409,{distanceKm:2,durationSec:300})
+    await api('POST',unknownPath+'/service-records',409,{...row,odometerAtService:10})
+    await api('PATCH',unknownPath,409,{autoEstimateEnabled:true})
+    await api('POST',unknownPath+'/odometer',409,{odometerValue:10})
+    assert.deepEqual(await api('GET',unknownPath+'/trips',200),[])
+    assert.deepEqual(await api('GET',unknownPath+'/service-records',200),[])
+    assert.deepEqual(await api('GET',unknownPath+'/odometer/logs',200),[])
+    const baseline = await Promise.all([18,19].map(odometerValue=>fetch(root+unknownPath+'/odometer',{
+      method:'POST',headers:{Origin:base,Authorization:'Bearer '+a,'Content-Type':'application/json'},
+      body:JSON.stringify({odometerValue,firstReading:true}),
+    })))
+    assert.deepEqual(baseline.map(response=>response.status).sort(),[201,409])
+    await Promise.all(baseline.map(response=>response.json()))
+    const log = await api('GET',unknownPath+'/odometer/logs',200)
+    assert.equal(log.length,1)
+    assert.equal(log[0].deltaKm,0)
+    await api('POST',unknownPath+'/trips',201,{distanceKm:2,durationSec:300})
+    assert.equal((await api('GET',unknownPath+'/dashboard',200)).vehicle.currentOdometer,log[0].odometerValue+2)
     console.log('HTTP checks passed: '+checks)
   }finally{
     proc.kill('SIGTERM')
     await prisma.user.deleteMany({where:{id:{in:ids}}})
+    await prisma.garageCatalogEntry.deleteMany({where:{id:{in:catalogIds}}})
+    await prisma.garagePreset.deleteMany({where:{id:{in:presetIds}}})
     await prisma.$disconnect()
   }
 }

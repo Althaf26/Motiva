@@ -1,0 +1,55 @@
+.form, .field {
+  display: grid;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.form legend {
+  margin-block-end: var(--space-12);
+  font-weight: 700;
+}
+.field select {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--space-8) var(--space-12);
+  font: inherit;
+  color: inherit;
+  background: var(--surface-default);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-8);
+}
+.actions, .check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+.actions a, .check {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+.placeholder {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-16);
+  border: 1px solid var(--border-default);
+}
+.placeholder svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3px;
+}
+.review {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-8) var(--space-16);
+}
+.review dt { font-weight: 700; }
+.review dd { margin: 0; overflow-wrap: anywhere; }

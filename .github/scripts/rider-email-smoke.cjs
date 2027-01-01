@@ -82,7 +82,10 @@ async function run(browser) {
   const winner = await a.getByRole('link', { name: 'Lanjutkan' }).count() ? a : b;
   await winner.getByRole('link', { name: 'Lanjutkan' }).click();
   await heading(winner, 'Motor pertama');
-  assert.equal(await winner.getByRole('link', { name: 'Tambah motor' }).getAttribute('href'), '/#garage');
+  assert.equal(await winner.getByRole('link', { name: 'Tambah motor' }).getAttribute('href'), '/rider-preview/garasi/tambah?asal=onboarding');
+  await winner.getByRole('link', { name: 'Tambah motor', exact: true }).click();
+  await heading(winner, 'Tambah motor');
+  await winner.getByLabel('Nama motor', { exact: true }).waitFor();
   await winner.getByRole('button', { name: 'Nanti saja' }).click();
   await heading(winner, 'Beranda');
   await winner.getByText('Belum ada kendaraan.').waitFor();

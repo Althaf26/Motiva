@@ -1,3 +1,4 @@
+import { requireOdometer } from './odometer-state'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { ApiError } from '@/lib/errors'
@@ -59,6 +60,7 @@ export async function createTrip(
   tx: Prisma.TransactionClient, userId: string, vehicleId: string, data: z.infer<typeof tripSchema>
 ) {
   const vehicle = await lockVehicle(tx, userId, vehicleId)
+  requireOdometer(vehicle)
   const distanceKm = new Prisma.Decimal(data.distanceKm)
   const odometerValue = vehicle.currentOdometer.plus(distanceKm)
   if (odometerValue.gt('999999999.99')) {

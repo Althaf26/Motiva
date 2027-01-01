@@ -191,7 +191,7 @@ test('annual cost uses calendar DATE and WIB timestamps, counting signed correct
 })
 
 test('PDF renders an empty book, paginates long records, and tolerates non-Latin free text', async () => {
-  const v = {nickname:'Motorku 🛵',brand:'Merek',model:'Contoh',plateNumber:null,year:2026,currentOdometer:dec(101.1)}
+  const v = {nickname:'Motorku 🛵',brand:'Merek',model:'Contoh',plateNumber:null,year:2026,odometerKnown:true,currentOdometer:dec(101.1)}
   const empty = await PDFDocument.load(await serviceBook({...v,serviceRecords:[]}))
   assert.equal(empty.getPageCount(),1)
   const record = {

@@ -3,7 +3,7 @@ import type { HandoverStatus, Prisma, UserRole } from '@prisma/client';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { ApiError } from '@/lib/errors';
-import { health } from '@/lib/health';
+import { health, maintenance } from '@/lib/health';
 
 type Tx = Prisma.TransactionClient;
 
@@ -86,12 +86,13 @@ export async function workshopProfile(db: Tx, slug: string) {
 }
 
 const vehicleFields = {
-  brand: true, model: true, year: true, transmissionType: true, currentOdometer: true, dailyAvgKm: true,
+  brand: true, model: true, year: true, transmissionType: true, currentOdometer: true, odometerKnown: true, dailyAvgKm: true,
   components: {
     where: {isActive: true},
     select: {
       id: true, isActive: true, customName: true, zoneKey: true, lastServiceOdo: true,
       lastServiceDate: true, kmInterval: true, dayInterval: true,
+      baseKmConfirmed: true, baseDateConfirmed: true, hasReplacement: true,
     },
   },
 } satisfies Prisma.VehicleSelect;
@@ -100,14 +101,23 @@ const vehicleFields = {
 export function workshopView(vehicle: Prisma.VehicleGetPayload<{select: typeof vehicleFields}>) {
   const components = vehicle.components.filter(c => c.isActive).map(c => {
     const {healthStatus, effectiveLifePct, remainingKm, remainingDays} = health(vehicle, c);
+    const calendar = vehicle.odometerKnown === false ? maintenance(vehicle,c) : null;
+    if (calendar) {
+      const pct = calendar.effectiveLifePct;
+      return { id: c.id, customName: c.customName, zoneKey: c.zoneKey,
+        healthStatus: pct === null ? null : pct <= 10 ? 'red' : pct <= 30 ? 'yellow' : 'green',
+        effectiveLifePct: pct, remainingKm: null, remainingDays: calendar.remainingDays };
+    }
     return {
       id: c.id, customName: c.customName, zoneKey: c.zoneKey,
       healthStatus, effectiveLifePct, remainingKm, remainingDays,
     };
-  }).sort((a,b) => a.effectiveLifePct - b.effectiveLifePct);
+  }).sort((a,b) => (a.effectiveLifePct ?? 101) - (b.effectiveLifePct ?? 101));
   return {
     brand: vehicle.brand, model: vehicle.model, year: vehicle.year,
-    transmissionType: vehicle.transmissionType, currentOdometer: Number(vehicle.currentOdometer),
+    transmissionType: vehicle.transmissionType, currentOdometer: vehicle.odometerKnown === false ? null : Number(vehicle.currentOdometer),
+    odometer: vehicle.odometerKnown === false ? { status: 'unknown', valueKm: null } :
+      { status: 'known', valueKm: Number(vehicle.currentOdometer) },
     components,
   };
 }

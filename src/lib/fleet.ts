@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { z } from 'zod'
-import { health, shift, today, type HealthStatus } from '@/lib/health'
+import { health, maintenance, shift, today, type HealthStatus } from '@/lib/health'
 
 const integer = (min: number, max: number) => z.string().regex(/^(0|[1-9]\d{0,2})$/)
   .transform(Number).pipe(z.number().int().min(min).max(max))
@@ -12,12 +12,12 @@ export const fleetQuery = z.object({
 
 // One owner-scoped relational read. Select only the fields used by health() and the response.
 export const fleetSelect = {
-  id: true, nickname: true, currentOdometer: true, dailyAvgKm: true,
+  id: true, nickname: true, currentOdometer: true, dailyAvgKm: true, odometerKnown: true,
   components: {
     where: {isActive: true},
     select: {
       id: true, customName: true, lastServiceOdo: true, lastServiceDate: true,
-      kmInterval: true, dayInterval: true
+      kmInterval: true, dayInterval: true, baseKmConfirmed: true, baseDateConfirmed: true, hasReplacement: true
     }
   }
 } satisfies Prisma.VehicleSelect
@@ -57,12 +57,17 @@ export function fleetOverview(fleet: FleetVehicle[], query: z.infer<typeof fleet
     let nextDueDate: string | null = null
     let dueCount = 0
     for (const part of v.components) {
-      const {healthStatus,effectiveLifePct,estimatedDueDate} = health(v,part,asOf)
+      total.componentCount++
+      const measured = health(v,part,asOf)
+      const calendar = v.odometerKnown === false ? maintenance(v,part,asOf,measured) : null
+      const effectiveLifePct = calendar ? calendar.effectiveLifePct : measured.effectiveLifePct
+      const estimatedDueDate = calendar ? calendar.calendarDueDate : measured.estimatedDueDate
+      if (effectiveLifePct === null || estimatedDueDate === null) continue
+      const healthStatus: HealthStatus = effectiveLifePct <= 10 ? 'red' : effectiveLifePct <= 30 ? 'yellow' : 'green'
       const entry = {
         vehicleId:v.id, vehicleComponentId:part.id, customName:part.customName,
         healthStatus, effectiveLifePct, estimatedDueDate
       }
-      total.componentCount++
       total.counts[healthStatus]++
       tally[healthStatus]++
       if (!worst || byLife(entry,worst)<0) worst=entry

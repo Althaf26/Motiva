@@ -1,6 +1,7 @@
 
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const odoLabel=n=>n==null?"Belum diketahui":num(n)+" km";
 const num=(n,d=2)=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:d}), money=n=>'Rp'+num(n,0);
 const uid=()=>crypto.randomUUID();
 const DAY=86400000, today=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
@@ -37,8 +38,8 @@ function componentView(c) {
 function vehicleView(v) {
   return {
     id:v.id, name:v.nickname||[v.brand,v.model].join(' '), brand:v.brand, model:v.model, year:v.year||'',
-    plate:v.plateNumber||'', type:v.transmissionType, pic:v.transmissionType==='sport_manual'?'cbr':'nmax',
-    odo:v.currentOdometer, daily:v.dailyAvgKm, auto:v.autoEstimateEnabled, week:v.autoEstimateDays,
+    plate:v.plateNumber||'', type:v.transmissionType, pic:v.setupSnapshot?'neutral':v.transmissionType==='sport_manual'?'cbr':'nmax',
+    odo:v.currentOdometer, estimateLocked:v.estimateLocked, daily:v.dailyAvgKm, auto:v.autoEstimateEnabled, week:v.autoEstimateDays,
     primary:v.isPrimary,attention:v.attention||[],components:[], records:[], trips:[], logs:[]
   };
 }

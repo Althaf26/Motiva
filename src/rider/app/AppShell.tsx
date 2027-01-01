@@ -17,6 +17,7 @@ type ReadContext = {
   selected: string | null;
   select: (id: string) => void;
   online: boolean;
+  send: (path: string, body: unknown, method?: string) => Promise<unknown>;
 };
 
 const VehicleContext = createContext<ReadContext | null>(null);
@@ -52,6 +53,22 @@ function RiderData({ scope, actions, children }: {
       return request(path, schema);
     };
   }, [scope, actions, lifetime]);
+
+  const send = useMemo<ReadContext['send']>(() => async (path, body, method = 'POST') => {
+    if (verification.current && !(await verification.current)) throw new ReadError(0);
+    const token = actions.current.credential(scope);
+    if (!token || !navigator.onLine) throw new ReadError(0, 0, 'Sesi atau koneksi belum tersedia.');
+    const response = await fetch('/api/v1' + path, {
+      method, credentials: 'omit', cache: 'no-store',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(12000)]),
+    });
+    const result = await response.json();
+    if (response.status === 401) actions.current.invalidate(scope);
+    if (!actions.current.credential(scope) || lifetime.signal.aborted) throw new ReadError(401);
+    if (!response.ok || result.success !== true) throw new ReadError(response.status, 0, result.error?.message);
+    return result.data;
+  }, [actions, scope, lifetime]);
 
   useEffect(() => {
     let active = true;
@@ -95,7 +112,7 @@ function RiderData({ scope, actions, children }: {
 
   return (
     <QueryClientProvider client={client}>
-      <VehicleContext.Provider value={{ accountId: scope.accountId, read, selected, select, online }}>
+      <VehicleContext.Provider value={{ accountId: scope.accountId, read, send, selected, select, online }}>
         {children}
       </VehicleContext.Provider>
     </QueryClientProvider>

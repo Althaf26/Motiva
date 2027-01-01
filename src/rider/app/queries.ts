@@ -5,8 +5,8 @@ export const freshness = { vehicles: 30_000, dashboard: 15_000, inactive: 300_00
 
 const vehicle = z.object({
   id: z.string(), isPrimary: z.boolean(), nickname: z.string().nullable(),
-  model: z.string(), brand: z.string(), year: z.number(), plateNumber: z.string().nullable(),
-  currentOdometer: z.union([z.number(), z.string()]).transform(Number).pipe(z.number().nonnegative()),
+  model: z.string(), brand: z.string(), year: z.number().nullable(), plateNumber: z.string().nullable(),
+  currentOdometer: z.union([z.number(), z.string()]).transform(Number).pipe(z.number().nonnegative()).nullable(),
 });
 
 const dashboard = z.object({
@@ -20,6 +20,7 @@ const dashboard = z.object({
   maintenanceSummary: z.object({ attentionIds: z.array(z.string()) }),
 });
 
+export const vehicleViewSchema = vehicle;
 export type Vehicle = z.infer<typeof vehicle>;
 export type Read = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
 

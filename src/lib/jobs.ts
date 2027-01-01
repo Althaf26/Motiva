@@ -37,12 +37,13 @@ const estimate: Task = async (tx, day) => {
   // Use the same vehicle row locks as all odometer-changing API operations.
   const rows = await tx.$queryRaw<{ id: string }[]>`
     SELECT id FROM vehicles
-    WHERE auto_estimate_enabled AND auto_estimate_through < ${day.toISOString().slice(0, 10)}::date
+    WHERE auto_estimate_enabled AND odometer_known AND NOT estimate_locked AND auto_estimate_through < ${day.toISOString().slice(0, 10)}::date
     ORDER BY auto_estimate_through, id LIMIT 32 FOR UPDATE`;
   if (!rows.length) return { done: true, count: 0 };
   const vehicles = await tx.vehicle.findMany({ where: { id: { in: rows.map(row => row.id) } } });
   let count = 0;
   for (const vehicle of vehicles) {
+    if (!vehicle.odometerKnown || vehicle.estimateLocked) continue;
     const { dates, through } = estimateWindow(vehicle, day);
     const logs: Prisma.OdometerLogCreateManyInput[] = [];
     let reading = vehicle.currentOdometer;
@@ -112,6 +113,10 @@ function cleanup(now: Date): Task {
       data: { status: "expired" },
     });
     await tx.idempotencyKey.deleteMany({ where });
+    await tx.garageDraft.deleteMany({ where });
+    await tx.garageOperation.deleteMany({ where: { OR: [
+      { receiptUntil: { lte: now } }, { receiptUntil: null, expiresAt: { lte: now } },
+    ] } });
     await tx.otpChallenge.deleteMany({ where });
     await tx.riderEmailChallenge.deleteMany({ where });
     await tx.riderIdentityClaim.deleteMany({ where });

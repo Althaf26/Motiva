@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../client'));
 const read=f=>fs.readFileSync(f,'utf-8');
 const data=(f,t)=>'data:'+t+';base64,'+fs.readFileSync(f).toString('base64');
-const images=Object.fromEntries(['nmax','cbr'].map(k=>[k,data(k+'.webp','image/webp')]));
+const images=Object.fromEntries(['nmax','cbr','neutral'].map(k=>[k,k==='neutral'?data('neutral.svg','image/svg+xml'):data(k+'.webp','image/webp')]));
 const fonts=[['DM Sans','DMSans_400Regular',400],['DM Sans','DMSans_700Bold',700],['Space Grotesk','SpaceGrotesk_700Bold',700],['Moto','Montserrat_700Bold_Italic',700]];
 const fontCSS=fonts.map(([name,file,w])=>`@font-face{font-family:"${name}";src:url("${data('fonts/'+file+'.woff','font/woff')}") format('woff');font-weight:${w};font-style:${name==='Moto'?'italic':'normal'};font-display:swap}`).join('\n');
 const license=['dm-sans','space-grotesk','montserrat'].map(f=>read('fonts/'+f+'-LICENSE.txt')).join('\n');

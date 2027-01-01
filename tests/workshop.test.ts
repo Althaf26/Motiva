@@ -141,10 +141,10 @@ test('rider cannot cancel a pending QR and a withdrawn grant cannot be completed
 
 test('vehicle view excludes all rider identifiers, personal notes, trips, coordinates and disabled parts', async () => {
   const component = {id:'test-part', customName:'Oli', zoneKey:'engine', kmInterval:1000, dayInterval:100,
-    lastServiceOdo:new Prisma.Decimal(0),lastServiceDate:new Date(), isActive:true, notes:'private'};
+    lastServiceOdo:new Prisma.Decimal(0),lastServiceDate:new Date(), isActive:true, baseKmConfirmed:false, baseDateConfirmed:false, hasReplacement:false, notes:'private'};
   const v = {
     brand:'Contoh', model:'Tipe Uji', year:2026, transmissionType:'matic_cvt' as const,
-    currentOdometer:new Prisma.Decimal(950), dailyAvgKm:new Prisma.Decimal(10), userId:'private',
+    odometerKnown:true, currentOdometer:new Prisma.Decimal(950), dailyAvgKm:new Prisma.Decimal(10), userId:'private',
     plateNumber:'private', homeAddress:'private', trips:[{ routeGeojson:'private' }], gps:'private',
     components:[component,{...component,id:'hidden',isActive:false}],
   };
@@ -162,7 +162,7 @@ test('vehicle view excludes all rider identifiers, personal notes, trips, coordi
   });
   const reply = await readVehicle(tx,merchant,token);
   assert.deepEqual(reply,workshopView(v));
-  assert.deepEqual(Object.keys(reply).sort(),['brand','components','currentOdometer','model','transmissionType','year']);
+  assert.deepEqual(Object.keys(reply).sort(),['brand','components','currentOdometer','model','odometer','transmissionType','year']);
   assert.equal(reply.currentOdometer,950);
   assert.equal(reply.components.length,1);
   assert.equal(reply.components[0].healthStatus,'red');

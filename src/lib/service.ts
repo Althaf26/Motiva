@@ -1,3 +1,4 @@
+import { requireOdometer } from './odometer-state'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { ApiError } from '@/lib/errors'
@@ -61,6 +62,7 @@ export async function createService(
   workshop?: {id: string; name: string}
 ) {
   const vehicle = await lockVehicle(tx, userId, vehicleId)
+  requireOdometer(vehicle)
   const ids = [...new Set(data.items.map(i => i.vehicleComponentId))]
   const components = await tx.vehicleComponent.findMany({
     where: { id: { in: ids }, vehicleId, vehicle: { userId }, isActive: true },

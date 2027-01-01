@@ -22,6 +22,8 @@ for(const f of fs.readdirSync(root,{recursive:true})){
 const required=new Map(spec)
 for(const k of required.keys())assert(found.has(k),'Operasi belum ada '+k)
 const extra={
+  'GET /garage/setup':'Katalog terverifikasi, draf akun dan status simpan',
+  'POST /garage/setup':'Kelola draf, tinjau dan konfirmasi tambah motor',
   'GET /config':'Konfigurasi publik tanpa kunci rahasia',
   'GET /health':'Kesiapan PostgreSQL, PostGIS dan preset',
   'POST /auth/claim':'Google Sign-In dan klaim identitas akun lama',

@@ -159,6 +159,22 @@ test('workshop backend on an empty disposable schema', async t => {
     assert.equal(await prisma.idempotencyKey.count(),0)
   })
 
+  await t.test('unknown baseline preserves the grant and histories while blocking completion', async () => {
+    await prisma.vehicle.update({where:{id:vehicleId},data:{odometerKnown:false}})
+    const view=await readVehicle(prisma,merchant,tokens.connected)
+    assert.equal(view.currentOdometer,null)
+    assert.equal(view.odometer.status,'unknown')
+    assert.equal(view.components[0].remainingKm,null)
+    const result=await complete(tokens.connected,randomUUID())
+    assert.equal(result.status,409)
+    assert.equal(result.payload.error.code,'ODOMETER_BASELINE_REQUIRED')
+    assert.equal((await readSession(prisma,merchant,'workshop_admin',tokens.connected)).status,'connected')
+    assert.equal(await prisma.serviceRecord.count(),0)
+    assert.equal(await prisma.odometerLog.count(),0)
+    assert.equal(await prisma.trip.count({where:{vehicleId}}),1)
+    await prisma.vehicle.update({where:{id:vehicleId},data:{odometerKnown:true}})
+  })
+
   await t.test('simultaneous retries commit one verified service and one odometer update', async () => {
     const key = randomUUID()
     const [one,two] = await Promise.all([complete(tokens.connected,key),complete(tokens.connected,key)])

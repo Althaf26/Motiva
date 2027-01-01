@@ -104,6 +104,7 @@ function tripStart(){
 }
 function tripForm(active=null) {
   const v = vehicle(), key=operationKey();
+  if(v.odo==null){odoForm();return}
   modal(active?'Tinjau perjalanan':'Catat perjalanan',`<form id="tripForm" class="stack">
     <div class="muted">${esc(v.name)} · ${fmtDate(today())}</div>
     <label class="field">Nama perjalanan<input name="title" maxlength="120" placeholder="Berangkat kerja"></label>
@@ -112,7 +113,7 @@ function tripForm(active=null) {
       ${active?`<div class="field">Durasi<div class="hint">${tripTime(active.durationSec/60)}</div></div>`:'<label class="field">Durasi (menit)<input name="minutes" type="number" min="1" max="1440" inputmode="numeric" step="1" required placeholder="45"></label>'}
     </div>
     ${active?.coordinates.length>=2?toggle('geo','Simpan rute GPS di akun saya',false):''}
-    <div class="hint">Odometer akan bertambah dari ${num(v.odo)} km menjadi <b id="tripOdo"></b>. Masukkan jarak yang belum tercatat.</div>
+    <div class="hint">Odometer akan bertambah dari ${odoLabel(v.odo)} menjadi <b id="tripOdo"></b>. Masukkan jarak yang belum tercatat.</div>
     <div class="warn" role="alert"></div>${submit('Simpan perjalanan')}
   </form>`);
   const f=$('#tripForm');
@@ -148,7 +149,7 @@ function tripDetail(index) {
 function tripDelete(index) {
   const v = vehicle(), t = v.trips[index];
   if (!t) return;
-  modal('Hapus perjalanan?',`<div class="stack"><div style="overflow-wrap:anywhere">“${esc(t.title||'Perjalanan')}” akan dihapus dari riwayat. Odometer tetap ${num(v.odo)} km.</div><button class="btn danger" id="tripDeleteConfirm">Hapus perjalanan</button><button class="btn secondary" onclick="tripDetail(${index})">Batal</button></div>`);
+  modal('Hapus perjalanan?',`<div class="stack"><div style="overflow-wrap:anywhere">“${esc(t.title||'Perjalanan')}” akan dihapus dari riwayat. Odometer tetap ${odoLabel(v.odo)}.</div><button class="btn danger" id="tripDeleteConfirm">Hapus perjalanan</button><button class="btn secondary" onclick="tripDetail(${index})">Batal</button></div>`);
   document.getElementById('tripDeleteConfirm').onclick=submitOnce(async()=>{
     await api(vehiclePath('/trips/'+t.id,v.id),'DELETE');await finish('Perjalanan dihapus');
   });

@@ -81,3 +81,11 @@ Jika perangkat lain mengubah pembacaan, `expectedOdometer` akan memicu HTTP 409 
 
 Untuk Pro, `POST /vehicles/:vehicleId/odometer/ocr` menerima `{"imageBase64":"data:image/jpeg;base64,<data>"}`. Gunakan JPEG, PNG atau WebP maksimal 4 MiB. Setelah validasi dan pemeriksaan pemilik, server mengirim foto ke Google Cloud Vision menggunakan `GOOGLE_VISION_API_KEY`. Motiva tidak mengarsipkan foto. Batas saat ini 20 upaya per akun per hari WIB. Hasil `odometerValue` dengan `requiresConfirmation:true` masih berupa usulan. Setelah pengguna memeriksa angka, kirim pembacaan ke endpoint odometer dengan `source` bernilai `ocr`. Gunakan input manual saat pembacaan tidak tersedia.
 
+
+## Tambah motor di preview
+
+`GET /garage/setup` menyediakan katalog Indonesia yang tayang, opsi preset umum, draf terakhir akun dan status gate odometer. `GET /garage/setup?operationId=<uuid>` memeriksa satu operasi milik akun. Respons sukses yang pulih memuat `status: committed` dan `vehicleId`. Baca ulang daftar kendaraan sebelum menampilkan konfirmasi.
+
+`POST /garage/setup` menerima aksi `draft`, `restart`, `review` dan `commit`. Perubahan draf memakai referensi `{draftId, revision}`. Draf hanya menyimpan jalur, langkah serta referensi katalog dan preset. Review mengikat intent yang sudah divalidasi ke `operationId`. Gunakan ID dan intent yang sama ketika status belum tercatat setelah timeout. Retry berlaku 24 jam, dan akses bukti commit berlaku 30 hari. Perubahan entri atau preset pabrikan perlu review ulang.
+
+Pada DTO kendaraan, `odometer.status` dapat bernilai `known` atau `unknown`. `currentOdometer` dan `odometer.valueKm` berisi `null` saat belum diketahui. `POST /vehicles/:vehicleId/odometer` dengan `firstReading: true` dan `odometerValue` menetapkan pembacaan fisik pertama dengan delta nol. Server menahan servis dan trip numerik sebelum baseline. `RIDER_UNKNOWN_ODOMETER_ENABLED` mengendalikan pembuatan kendaraan baru dengan status ini.

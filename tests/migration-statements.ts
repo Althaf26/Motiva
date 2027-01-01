@@ -7,6 +7,6 @@ export function migrationStatements() {
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name).sort()
     .flatMap(name => readFileSync(root+'/'+name+'/migration.sql', 'utf8')
-      .replace(/^--.*$/gm, '').split(';').map(sql => sql.trim()))
+      .replace(/^--.*$/gm, '').match(/(?:\$\$[\s\S]*?\$\$|[^;$]|\$(?!\$))+/g)?.map(sql => sql.trim()) ?? [])
     .filter(sql => sql && !sql.startsWith('CREATE EXTENSION'))
 }

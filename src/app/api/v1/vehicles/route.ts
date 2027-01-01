@@ -1,3 +1,4 @@
+import { odometerView } from '@/lib/odometer-state'
 import { z } from 'zod'
 import { route } from '@/lib/api'
 import { prisma } from '@/lib/prisma'
@@ -10,7 +11,7 @@ const vehicleQuery = z.object({attention:z.enum(['true','false']).optional()})
 export const GET = route({query:vehicleQuery}, async ({user,query}) => {
   const where = {userId:user.userId}
   const orderBy = [{isPrimary:'desc'},{createdAt:'asc'},{id:'asc'}] as const
-  if(query.attention !== 'true')return prisma.vehicle.findMany({where,orderBy:[...orderBy]})
+  if(query.attention !== 'true')return (await prisma.vehicle.findMany({where,orderBy:[...orderBy]})).map(odometerView)
   const vehicles = await prisma.vehicle.findMany({
     where,orderBy:[...orderBy],
     include:{components:{
@@ -24,7 +25,7 @@ export const GET = route({query:vehicleQuery}, async ({user,query}) => {
   })
   const asOf = today()
   return vehicles.map(({components,...v})=>({
-    ...v,
+    ...odometerView(v),
     attention:components.flatMap(c=>{
       const m=maintenance(v,c,asOf)
       if(!needsAttention(m.status))return []

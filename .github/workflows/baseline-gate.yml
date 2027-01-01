@@ -1,5 +1,5 @@
 name: Gate Motiva
-run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.5 · Google, klaim dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
+run-name: ${{ github.ref_name == 'phase-7.3/foundations' && 'Phase 7.6 · Garasi, odometer dan regresi legacy' || 'Baseline pra-7.3 · dbd8bff' }}
 
 on:
   push:
@@ -125,6 +125,7 @@ jobs:
           export JWT_SECRET
           fixture_pid=""
           if [[ "$GITHUB_REF_NAME" == phase-7.3/foundations ]]; then
+            export RIDER_UNKNOWN_ODOMETER_ENABLED=true
             export RIDER_RESEND_MOCK_PORT=3101
             export RIDER_RESEND_MOCK_URL=http://127.0.0.1:3101/emails
             export GOOGLE_CLIENT_ID=motiva-ci-fixture
@@ -179,4 +180,5 @@ jobs:
           }
           JS
             node "$GITHUB_WORKSPACE/gate/.github/scripts/app-shell-smoke.cjs"
+            node "$GITHUB_WORKSPACE/gate/.github/scripts/garage-setup-smoke.cjs"
           fi

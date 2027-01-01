@@ -123,4 +123,27 @@ test("WIB worker recovers missed days once, deduplicates concurrent scans and re
   assert.equal(calls.at(-1), "email");
   assert.equal(await prisma.notificationLog.count({ where: { thresholdType: "overdue", state: "sent" } }), 1);
   assert.equal(await prisma.notificationLog.count({ where: { thresholdType: "overdue", state: "skipped" } }), 1);
+  const unknown = await prisma.vehicle.create({data:{
+    userId:user.id,brand:"Synthetic",model:"Unknown",nickname:"Unknown",odometerKnown:false,
+    autoEstimateEnabled:true,autoEstimateDays:[1,2,3,4,5,6,7],autoEstimateThrough:new Date("2026-12-22"),
+    components:{create:[
+      {customName:"Distance",zoneKey:"engine",kmInterval:100,dayInterval:365,
+        lastServiceOdo:80,lastServiceDate:new Date("2026-12-24"),baseKmConfirmed:true},
+      {customName:"Calendar",zoneKey:"engine",kmInterval:100,dayInterval:2,
+        lastServiceOdo:0,lastServiceDate:new Date("2026-12-22"),baseDateConfirmed:true},
+    ]},
+  },include:{components:true}});
+  const distance=unknown.components.find(c=>c.customName==="Distance")!;
+  const calendar=unknown.components.find(c=>c.customName==="Calendar")!;
+  await prisma.notificationLog.create({data:{
+    userId:user.id,vehicleId:unknown.id,vehicleComponentId:distance.id,channel:"email",
+    lastServiceRefDate:distance.lastServiceDate,thresholdType:"warning_30",
+    createdAt:new Date("2026-12-24T00:58Z"),nextTryAt:new Date("2026-12-24T01:00Z"),
+  }});
+  await run("2026-12-24T01:00Z");
+  assert.equal(await prisma.odometerLog.count({where:{vehicleId:unknown.id}}),0);
+  assert.equal((await prisma.notificationLog.findFirstOrThrow({where:{vehicleComponentId:distance.id}})).state,"skipped");
+  assert.equal(await prisma.notificationLog.count({where:{vehicleComponentId:distance.id}}),1);
+  assert.equal((await prisma.notificationLog.findFirstOrThrow({where:{vehicleComponentId:calendar.id}})).state,"sent");
+
 });

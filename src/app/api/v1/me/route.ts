@@ -1,3 +1,4 @@
+import { odometerView } from '@/lib/odometer-state'
 import { route } from "@/lib/api";
 import { publicProfile } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ export const GET = route({}, async ({ user }) => {
         where: { userId: user.userId },
         select: {
           id: true, nickname: true, brand: true, model: true, year: true, transmissionType: true,
-          plateNumber: true, paintHex: true, currentOdometer: true, isOdometerEstimated: true,
+          plateNumber: true, paintHex: true, currentOdometer: true, odometerKnown: true, isOdometerEstimated: true,
           isPrimary: true,
         },
         orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
@@ -19,5 +20,5 @@ export const GET = route({}, async ({ user }) => {
       _count: { select: { pushSubscriptions: true } },
     },
   });
-  return { ...profile, pushSubscriptionCount: _count.pushSubscriptions };
+  return { ...profile, vehicles: profile.vehicles.map(odometerView), pushSubscriptionCount: _count.pushSubscriptions };
 });

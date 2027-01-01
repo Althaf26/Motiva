@@ -1,10 +1,11 @@
 import type { Vehicle, VehicleComponent } from '@prisma/client'
+import { odometerView } from './odometer-state'
 
 const DAY = 86_400_000
 export const today=(instant=new Date())=>new Date(instant.getTime()+7*3_600_000).toISOString().slice(0,10)
 export const shift=(date:string,delta:number)=>new Date(Date.parse(date)+delta*DAY).toISOString().slice(0,10)
 export const zones=['engine','cooling_intake','fluids_battery','wheels_brakes','transmission','fuel'] as const
-type VehicleState = Pick<Vehicle,'currentOdometer'|'dailyAvgKm'>
+type VehicleState = Pick<Vehicle,'currentOdometer'|'dailyAvgKm'> & Partial<Pick<Vehicle,'odometerKnown'>>
 type ComponentState = Pick<VehicleComponent,'lastServiceOdo'|'lastServiceDate'|'kmInterval'|'dayInterval'>
 export type HealthStatus='red'|'yellow'|'green'
 
@@ -49,14 +50,14 @@ export function needsAttention(status: Status) {
 }
 
 export function maintenance(v: VehicleState, c: ComponentState & Evidence, asOf = today(), raw = health(v,c,asOf)) {
-  const kmKnown = c.hasReplacement || c.baseKmConfirmed
+  const kmKnown = v.odometerKnown !== false && (c.hasReplacement || c.baseKmConfirmed)
   const dateKnown = c.hasReplacement || c.baseDateConfirmed
   const km = kmKnown ? raw.remainingKm : null
   const days = dateKnown ? raw.remainingDays : null
   const kmPct = kmKnown ? raw.lifeKmPct : Infinity
   const dayPct = dateKnown ? raw.lifeTimePct : Infinity
   const pct = Math.min(kmPct, dayPct)
-  const evidence = c.hasReplacement ? 'replacement' : kmKnown && dateKnown ? 'manual'
+  const evidence = c.hasReplacement && kmKnown ? 'replacement' : kmKnown && dateKnown ? 'manual'
     : kmKnown || dateKnown ? 'partial' : 'unknown'
   const status = maintenanceStatus(km,days,pct)
   const average = Number(v.dailyAvgKm)
@@ -81,7 +82,16 @@ export function maintenance(v: VehicleState, c: ComponentState & Evidence, asOf 
 export function dashboard<T extends VehicleComponent>(vehicle:Vehicle,components:T[],asOf=today()){
   const rows=components.map(c=>{
     const raw=health(vehicle,c,asOf)
-    return {...c,...raw,maintenance:maintenance(vehicle,c,asOf,raw)}
+    const assessed=maintenance(vehicle,c,asOf,raw)
+    const comparable=vehicle.odometerKnown ? raw : {
+      ...raw, lifeKmPct:null, remainingKm:null, effectiveLifePct:assessed.effectiveLifePct,
+      healthStatus:assessed.effectiveLifePct===null ? null :
+        assessed.effectiveLifePct<=10 ? 'red' : assessed.effectiveLifePct<=30 ? 'yellow' : 'green',
+      lifeTimePct:assessed.remainingDays===null ? null : raw.lifeTimePct,
+      remainingDays:assessed.remainingDays,estimatedDueDate:assessed.calendarDueDate,
+      estimatedDays:assessed.remainingDays,
+    }
+    return {...c,...comparable,maintenance:assessed}
   }).sort((a,b)=>
     Number(b.isActive)-Number(a.isActive) ||
     priority[a.maintenance.status]-priority[b.maintenance.status] ||
@@ -95,9 +105,9 @@ export function dashboard<T extends VehicleComponent>(vehicle:Vehicle,components
     .sort((a,b)=>(a.maintenance.projectedDate ?? '9999').localeCompare(b.maintenance.projectedDate ?? '9999'))
     .map(c=>c.id)
   const zonesSummary=zones.map(zoneKey=>{
-    const group=active.filter(c=>c.zoneKey===zoneKey).sort((a,b)=>a.effectiveLifePct-b.effectiveLifePct)
+    const group=active.filter(c=>c.zoneKey===zoneKey).sort((a,b)=>(a.effectiveLifePct??101)-(b.effectiveLifePct??101))
     return {zoneKey,count:group.length,healthStatus:group[0]?.healthStatus??null,effectiveLifePct:group[0]?.effectiveLifePct??null}
   })
-  return {vehicle,asOf,components:rows,zones:zonesSummary,maintenanceSummary:{attentionIds,unknownIds,upcomingIds}}
+  return {vehicle:odometerView(vehicle),asOf,components:rows,zones:zonesSummary,maintenanceSummary:{attentionIds,unknownIds,upcomingIds}}
 }
 

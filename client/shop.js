@@ -227,9 +227,10 @@ function portalPage(){
   }else {
     const v=m.vehicle;
     body=`<div class="stack"><div class="between"><div class="eyebrow">Motor terhubung</div><b class="accent ttl">${countdown(s)}</b></div>
-      ${v?`<div><h2>${esc(v.name)}</h2><p class="subline">${v.year} · ${num(v.odo)} km</p></div>`:empty('Memuat status komponen…')}
-      <div class="row wrap">${v?btn('Tandai servis',`serviceForm('',true)`,'wrench','grow'):''}${btn('Cabut akses','revoke()','','secondary')}</div>
-      <div>${v?v.components.map(c=>`<button class="listrow" onclick="serviceForm('${c.id}',true)"><b class="grow">${esc(c.name)}</b><span class="badge ${c.status}">${percent(c.eff)} · ${states[c.status]}</span>${end}</button>`).join(''):''}</div></div>`;
+      ${v?`<div><h2>${esc(v.name)}</h2><p class="subline">${v.year} · ${odoLabel(v.odo)}</p></div>`:empty('Memuat status komponen…')}
+      <div class="row wrap">${v?.odo!=null?btn('Tandai servis',`serviceForm('',true)`,'wrench','grow'):''}${btn('Cabut akses','revoke()','','secondary')}</div>
+      ${v&&v.odo==null?'<p>Rider perlu mengonfirmasi pembacaan odometer pertama sebelum servis diselesaikan.</p>':''}
+      <div>${v?v.components.map(c=>`<button class="listrow" onclick="serviceForm('${c.id}',true)"><b class="grow">${esc(c.name)}</b><span class="badge ${c.status}">${c.eff==null?'Belum diketahui':percent(c.eff)+' · '+states[c.status]}</span>${end}</button>`).join(''):''}</div></div>`;
   }
   return heading+`<div class="row wrap"><span class="badge">Mitra</span> <select class="smallSelect" aria-label="Bengkel mitra" onchange="changeMerchant(this.value)" ${ongoing(s)||m.loading||m.creating?'disabled':''}>${m.shops.map(w=>option(w.id,w.name,m.id)).join('')}</select></div>
     <div class="split"><section class="card">${body}</section><section class="card"><div class="cardhead"><h2>Riwayat Pelanggan</h2></div>

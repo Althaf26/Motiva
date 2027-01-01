@@ -1,3 +1,4 @@
+import { requireOdometer, odometerView } from './odometer-state'
 import { z } from 'zod'
 import { Prisma, TransmissionType } from '@prisma/client'
 import { lockOwner,lockVehicle } from './db'
@@ -34,7 +35,7 @@ export const componentSchema=partInput.extend({templateId:z.string().uuid().opti
 export const changeSchema=partInput.extend({isActive:z.boolean().optional()}).refine(v=>Object.keys(v).length>0)
 export const odoSchema=z.object({
   odometerValue:km, forceOverride:z.boolean().default(false),
-  source:z.enum(['manual','ocr']).default('manual'), expectedOdometer:km.optional()
+  source:z.enum(['manual','ocr']).default('manual'), expectedOdometer:km.optional(), firstReading:z.literal(true).optional()
 }).strict()
 
 function settings(enabled:boolean,avg:number,week:number[]){
@@ -61,13 +62,15 @@ export async function addVehicle(tx:Tx,userId:string,body:z.infer<typeof vehicle
 export async function changeVehicle(tx:Tx,userId:string,id:string,d:z.infer<typeof patchSchema>){
   await lockOwner(tx,userId)
   const current=await lockVehicle(tx,userId,id)
+  if(d.autoEstimateEnabled&&(current.estimateLocked||!current.odometerKnown))
+    throw new ApiError(409,'ESTIMATE_DISABLED','Estimasi penambahan odometer tidak tersedia untuk motor ini.')
   settings(d.autoEstimateEnabled??current.autoEstimateEnabled,d.dailyAvgKm??Number(current.dailyAvgKm),d.autoEstimateDays??current.autoEstimateDays)
   if(current.isPrimary&&d.isPrimary===false)throw new ApiError(409,'PRIMARY_REQUIRED','Pilih motor utama yang lain terlebih dahulu.')
   if(d.isPrimary&&!current.isPrimary)await tx.vehicle.updateMany({where:{userId,isPrimary:true},data:{isPrimary:false}})
   const scheduleChanged=(d.autoEstimateEnabled!==undefined&&d.autoEstimateEnabled!==current.autoEstimateEnabled)||
     (d.dailyAvgKm!==undefined&&d.dailyAvgKm!==Number(current.dailyAvgKm))||
     (d.autoEstimateDays!==undefined&&d.autoEstimateDays.join()!==current.autoEstimateDays.join())
-  return tx.vehicle.update({where:{id,userId},data:{...d,...(scheduleChanged?{autoEstimateThrough:new Date(today())}:{})}})
+  return odometerView(await tx.vehicle.update({where:{id,userId},data:{...d,...(scheduleChanged?{autoEstimateThrough:new Date(today())}:{})}}))
 }
 export async function removeVehicle(tx:Tx,userId:string,id:string) {
   await lockOwner(tx,userId)
@@ -86,6 +89,7 @@ function assertBase(odo:number|undefined,current:Prisma.Decimal){
 export async function addComponent(tx:Tx,userId:string,vehicleId:string,d:z.infer<typeof componentSchema>){
   const v=await lockVehicle(tx,userId,vehicleId)
   const t=d.templateId?await tx.componentTemplate.findFirstOrThrow({where:{id:d.templateId,applicableTransmissions:{has:v.transmissionType}}}):null
+  if(d.lastServiceOdo!==undefined) requireOdometer(v)
   assertBase(d.lastServiceOdo,v.currentOdometer)
   const odo=d.lastServiceOdo??v.currentOdometer,when=new Date(d.lastServiceDate??today())
   return tx.vehicleComponent.create({data:{vehicleId,templateId:t?.id,
@@ -96,6 +100,7 @@ export async function addComponent(tx:Tx,userId:string,vehicleId:string,d:z.infe
 }
 export async function changeComponent(tx:Tx,userId:string,vehicleId:string,id:string,d:z.infer<typeof changeSchema>){
   const v=await lockVehicle(tx,userId,vehicleId)
+  if(d.lastServiceOdo!==undefined) requireOdometer(v)
   assertBase(d.lastServiceOdo,v.currentOdometer)
   const {lastServiceOdo:odo,lastServiceDate:date,...rest}=d
   const current=await tx.vehicleComponent.findFirstOrThrow({where:{id,vehicleId,vehicle:{userId}}})
@@ -110,6 +115,17 @@ export async function changeComponent(tx:Tx,userId:string,vehicleId:string,id:st
 }
 export async function changeOdo(tx:Tx,userId:string,vehicleId:string,d:z.infer<typeof odoSchema>){
   const v=await lockVehicle(tx,userId,vehicleId)
+  if(d.firstReading){
+    if(v.odometerKnown)throw new ApiError(409,'STALE_READING','Pembacaan pertama sudah disimpan.')
+    if(d.expectedOdometer!==undefined||d.forceOverride||d.source!=='manual')
+      throw new ApiError(422,'INVALID_BASELINE','Konfirmasikan pembacaan fisik pertama.')
+    return odometerView(await tx.vehicle.update({where:{id:vehicleId,userId},data:{
+      currentOdometer:d.odometerValue,odometerKnown:true,isOdometerEstimated:false,
+      autoEstimateThrough:new Date(today()),
+      odometerLogs:{create:{deltaKm:0,odometerValue:d.odometerValue,source:'manual'}}
+    }}))
+  }
+  requireOdometer(v)
   if(d.expectedOdometer!==undefined&&!v.currentOdometer.equals(d.expectedOdometer))throw new ApiError(409,'STALE_READING','Odometer telah berubah. Muat ulang sebelum menyimpan.')
   const deltaKm=new Prisma.Decimal(d.odometerValue).minus(v.currentOdometer)
   if(deltaKm.lt(0)){

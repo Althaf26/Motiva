@@ -80,6 +80,8 @@ enum HealthThreshold {
 }
 
 model User {
+  garageDraft GarageDraft?
+  garageOperations GarageOperation[]
   googleSub             String?               @unique @map("google_sub") @db.VarChar(255)
   authSessions          AuthSession[]
   notificationChannels  NotificationChannel[] @default([web_push]) @map("notification_channels")
@@ -132,6 +134,9 @@ model Vehicle {
   transmissionType    TransmissionType @default(matic_cvt) @map("transmission_type")
   plateNumber         String?          @map("plate_number") @db.VarChar(20)
   paintHex            String           @default("#2563EB") @map("paint_hex") @db.Char(7)
+  odometerKnown       Boolean          @default(true) @map("odometer_known")
+  estimateLocked     Boolean          @default(false) @map("estimate_locked")
+  setupSnapshot      Json?            @map("setup_snapshot")
   currentOdometer     Decimal          @default(0) @map("current_odometer") @db.Decimal(11, 2)
   isOdometerEstimated Boolean          @default(false) @map("is_odometer_estimated")
   dailyAvgKm          Decimal          @default(20.0) @map("daily_avg_km") @db.Decimal(6, 1)
@@ -494,4 +499,59 @@ model RiderIdentityClaim {
 
   @@index([expiresAt])
   @@map("rider_identity_claims")
+}
+
+model GarageDraft {
+  userId    String   @id @map("user_id") @db.Uuid
+  id        String   @unique @default(uuid()) @db.Uuid
+  revision  Int
+  selection Json
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("garage_drafts")
+}
+
+model GarageOperation {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  intentDigest String?  @map("intent_digest")
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz
+  receiptUntil DateTime? @map("receipt_until") @db.Timestamptz
+  vehicleId    String?  @map("vehicle_id") @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("garage_operations")
+}
+
+model GaragePreset {
+  id           String @id @default(uuid()) @db.Uuid
+  label        String
+  kind         String
+  source       String
+  transmission TransmissionType
+  actions      Json
+  entries      GarageCatalogEntry[]
+
+  @@map("garage_presets")
+}
+
+model GarageCatalogEntry {
+  id           String @id @default(uuid()) @db.Uuid
+  market       String
+  brand        String @db.VarChar(60)
+  model        String @db.VarChar(80)
+  year         Int    @db.SmallInt
+  variant      String
+  transmission TransmissionType
+  revision     Int
+  provenance   String
+  published    Boolean @default(false)
+  presetId     String? @map("preset_id") @db.Uuid
+  preset       GaragePreset? @relation(fields: [presetId], references: [id], onDelete: Restrict)
+
+  @@unique([market, brand, model, year, variant])
+  @@map("garage_catalog_entries")
 }

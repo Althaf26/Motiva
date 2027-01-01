@@ -57,7 +57,8 @@ export default function OnboardingPage() {
         </> : <>
           <p>Tambahkan motor untuk melihat jadwal perawatan. Kamu juga bisa melakukannya nanti.</p>
           <p>Nomor telepon opsional di Profil.</p>
-          <AuthPrimaryLink href="/#garage">Tambah motor</AuthPrimaryLink>
+          <AuthPrimaryLink href={prefix + '/garasi/tambah?asal=onboarding'}>Tambah motor</AuthPrimaryLink>
+          <a href="/#garage">Buka Garasi lama</a>
           {error && <p role="alert">{error}</p>}
           <Button variant="tertiary" loadingLabel={saving ? 'Menyimpan…' : undefined} onClick={() => void skip()}>Nanti saja</Button>
         </>}

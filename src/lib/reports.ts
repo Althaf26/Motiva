@@ -57,7 +57,7 @@ export function annualCost(year: number, records: CostRow[], readings: DistanceR
 }
 
 export const bookSelect = {
-  nickname: true, brand: true, model: true, year: true, plateNumber: true, currentOdometer: true,
+  nickname: true, brand: true, model: true, year: true, plateNumber: true, currentOdometer: true, odometerKnown: true,
   serviceRecords: {
     orderBy: [{ serviceDate: 'desc' }, { writeOrder: 'desc' }],
     select: {
@@ -143,7 +143,7 @@ export async function serviceBook(vehicle: Book) {
     text(line, left, y, 16, true); y -= 19
   }
   const model = [vehicle.brand, vehicle.model, vehicle.year].filter(Boolean).join(' ')
-  const detail = [model, vehicle.plateNumber, fmt.format(Number(vehicle.currentOdometer)) + ' km'].filter(Boolean).join('  /  ')
+  const detail = [model, vehicle.plateNumber, vehicle.odometerKnown === false ? 'Odometer belum diketahui' : fmt.format(Number(vehicle.currentOdometer)) + ' km'].filter(Boolean).join('  /  ')
   for (const line of wrap(detail, full, 10, false)) { text(line, left, y, 10, false, gray); y -= 15 }
   y -= 6
   text(fmt.format(vehicle.serviceRecords.length) + ' catatan servis', left, y, 11, true)

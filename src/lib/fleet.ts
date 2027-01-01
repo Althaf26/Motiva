@@ -12,7 +12,7 @@ export const fleetQuery = z.object({
 
 // One owner-scoped relational read. Select only the fields used by health() and the response.
 export const fleetSelect = {
-  id: true, nickname: true, currentOdometer: true, dailyAvgKm: true, odometerKnown: true,
+  id: true, nickname: true, currentOdometer: true, dailyAvgKm: true, odometerKnown: true, estimateLocked: true,
   components: {
     where: {isActive: true},
     select: {
@@ -59,9 +59,9 @@ export function fleetOverview(fleet: FleetVehicle[], query: z.infer<typeof fleet
     for (const part of v.components) {
       total.componentCount++
       const measured = health(v,part,asOf)
-      const calendar = v.odometerKnown === false ? maintenance(v,part,asOf,measured) : null
-      const effectiveLifePct = calendar ? calendar.effectiveLifePct : measured.effectiveLifePct
-      const estimatedDueDate = calendar ? calendar.calendarDueDate : measured.estimatedDueDate
+      const assessed = v.odometerKnown === false || v.estimateLocked ? maintenance(v,part,asOf,measured) : null
+      const effectiveLifePct = assessed ? assessed.effectiveLifePct : measured.effectiveLifePct
+      const estimatedDueDate = assessed ? assessed.projectedDate ?? assessed.calendarDueDate : measured.estimatedDueDate
       if (effectiveLifePct === null || estimatedDueDate === null) continue
       const healthStatus: HealthStatus = effectiveLifePct <= 10 ? 'red' : effectiveLifePct <= 30 ? 'yellow' : 'green'
       const entry = {

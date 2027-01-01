@@ -213,6 +213,7 @@ async function test(){
     const zero=(await api('GET','/vehicles/'+one.vehicleId+'/dashboard',200)).vehicle
     assert.deepEqual(zero.odometer,{status:'known',valueKm:0})
     assert.equal(zero.setupSnapshot.preset.id,preset2.id)
+    assert.equal((await api('GET','/vehicles/'+one.vehicleId+'/dashboard',200)).components[0].remainingKm,null)
     assert.equal((await api('GET','/vehicles',200))[0].id,electric.id)
     const secondDraft=await api('POST',setup,200,draftRequest(2,preset2.id))
     const secondReview=makeReview(secondDraft,2,preset2.id)

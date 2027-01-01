@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { z } from 'zod'
 import { Button, ConfirmDialog, TextField } from '@/rider/components/Controls'
 import { PageSkeleton, useVehicleContext } from './AppShell'
@@ -64,7 +64,11 @@ const message = (error: unknown) => error instanceof ReadError ? error.message :
 const garage = prefix + '/garasi'
 
 function Select({ label, children, ...props }: React.ComponentProps<'select'> & { label: string; children: ReactNode }) {
-  return <label className={wizard.field}>{label}<select {...props}>{children}</select></label>
+  const id = useId()
+  return <div className={wizard.field}>
+    <label htmlFor={id}>{label}</label>
+    <select {...props} id={id}>{children}</select>
+  </div>
 }
 
 function UnverifiedPhoto() {

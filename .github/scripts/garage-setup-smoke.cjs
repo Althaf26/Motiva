@@ -50,6 +50,8 @@ async function run(browser) {
     db.garageCatalogEntry.create({ data: { market:'ID', brand:'Fixture', model:'Skuter',
       year, variant, transmission:'matic_cvt', provenance:'Synthetic browser fixture', revision:1, published:true } })))
   const context = await browser.newContext({ serviceWorkers:'block', viewport:{width:390,height:844} })
+  // Do not let development-server hot reloads interrupt fixture navigation.
+  await context.routeWebSocket(url => url.pathname === '/_next/webpack-hmr', () => {});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
   try {
     const page = await context.newPage()

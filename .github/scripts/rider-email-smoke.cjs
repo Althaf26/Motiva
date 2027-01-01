@@ -33,6 +33,8 @@ async function mail(email, index = 0, attempts = 1) {
 
 async function isolated(browser, viewport) {
   const context = await browser.newContext({ serviceWorkers: 'block', viewport });
+  // Do not let development-server hot reloads interrupt fixture navigation.
+  await context.routeWebSocket(url => url.pathname === '/_next/webpack-hmr', () => {});
   await context.route('**/*', route => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort());
   return context;
@@ -80,6 +82,7 @@ async function run(browser) {
   const account = await db.user.findUniqueOrThrow({ where: { email: main } });
   assert.equal(await db.authSession.count({ where: { userId: account.id } }), 1);
   const winner = await a.getByRole('link', { name: 'Lanjutkan' }).count() ? a : b;
+  await (winner === a ? b : a).close();
   await winner.getByRole('link', { name: 'Lanjutkan' }).click();
   await heading(winner, 'Motor pertama');
   assert.equal(await winner.getByRole('link', { name: 'Tambah motor' }).getAttribute('href'), '/rider-preview/garasi/tambah?asal=onboarding');

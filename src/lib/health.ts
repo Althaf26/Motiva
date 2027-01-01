@@ -83,13 +83,14 @@ export function dashboard<T extends VehicleComponent>(vehicle:Vehicle,components
   const rows=components.map(c=>{
     const raw=health(vehicle,c,asOf)
     const assessed=maintenance(vehicle,c,asOf,raw)
-    const comparable=vehicle.odometerKnown ? raw : {
-      ...raw, lifeKmPct:null, remainingKm:null, effectiveLifePct:assessed.effectiveLifePct,
+    const comparable=vehicle.odometerKnown && !vehicle.estimateLocked ? raw : {
+      ...raw, lifeKmPct:assessed.remainingKm===null ? null : raw.lifeKmPct,
+      remainingKm:assessed.remainingKm, effectiveLifePct:assessed.effectiveLifePct,
       healthStatus:assessed.effectiveLifePct===null ? null :
         assessed.effectiveLifePct<=10 ? 'red' : assessed.effectiveLifePct<=30 ? 'yellow' : 'green',
       lifeTimePct:assessed.remainingDays===null ? null : raw.lifeTimePct,
-      remainingDays:assessed.remainingDays,estimatedDueDate:assessed.calendarDueDate,
-      estimatedDays:assessed.remainingDays,
+      remainingDays:assessed.remainingDays,estimatedDueDate:assessed.projectedDate ?? assessed.calendarDueDate,
+      estimatedDays:assessed.projectedDate ? Math.round((Date.parse(assessed.projectedDate)-Date.parse(asOf))/DAY) : assessed.remainingDays,
     }
     return {...c,...comparable,maintenance:assessed}
   }).sort((a,b)=>

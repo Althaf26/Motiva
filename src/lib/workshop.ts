@@ -86,7 +86,7 @@ export async function workshopProfile(db: Tx, slug: string) {
 }
 
 const vehicleFields = {
-  brand: true, model: true, year: true, transmissionType: true, currentOdometer: true, odometerKnown: true, dailyAvgKm: true,
+  brand: true, model: true, year: true, transmissionType: true, currentOdometer: true, odometerKnown: true, estimateLocked: true, dailyAvgKm: true,
   components: {
     where: {isActive: true},
     select: {
@@ -101,12 +101,12 @@ const vehicleFields = {
 export function workshopView(vehicle: Prisma.VehicleGetPayload<{select: typeof vehicleFields}>) {
   const components = vehicle.components.filter(c => c.isActive).map(c => {
     const {healthStatus, effectiveLifePct, remainingKm, remainingDays} = health(vehicle, c);
-    const calendar = vehicle.odometerKnown === false ? maintenance(vehicle,c) : null;
-    if (calendar) {
-      const pct = calendar.effectiveLifePct;
+    const assessed = vehicle.odometerKnown === false || vehicle.estimateLocked ? maintenance(vehicle,c) : null;
+    if (assessed) {
+      const pct = assessed.effectiveLifePct;
       return { id: c.id, customName: c.customName, zoneKey: c.zoneKey,
         healthStatus: pct === null ? null : pct <= 10 ? 'red' : pct <= 30 ? 'yellow' : 'green',
-        effectiveLifePct: pct, remainingKm: null, remainingDays: calendar.remainingDays };
+        effectiveLifePct: pct, remainingKm: assessed.remainingKm, remainingDays: assessed.remainingDays };
     }
     return {
       id: c.id, customName: c.customName, zoneKey: c.zoneKey,

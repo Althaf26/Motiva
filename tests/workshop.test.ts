@@ -144,7 +144,7 @@ test('vehicle view excludes all rider identifiers, personal notes, trips, coordi
     lastServiceOdo:new Prisma.Decimal(0),lastServiceDate:new Date(), isActive:true, baseKmConfirmed:false, baseDateConfirmed:false, hasReplacement:false, notes:'private'};
   const v = {
     brand:'Contoh', model:'Tipe Uji', year:2026, transmissionType:'matic_cvt' as const,
-    odometerKnown:true, currentOdometer:new Prisma.Decimal(950), dailyAvgKm:new Prisma.Decimal(10), userId:'private',
+    odometerKnown:true, estimateLocked:false, currentOdometer:new Prisma.Decimal(950), dailyAvgKm:new Prisma.Decimal(10), userId:'private',
     plateNumber:'private', homeAddress:'private', trips:[{ routeGeojson:'private' }], gps:'private',
     components:[component,{...component,id:'hidden',isActive:false}],
   };
@@ -167,6 +167,10 @@ test('vehicle view excludes all rider identifiers, personal notes, trips, coordi
   assert.equal(reply.components.length,1);
   assert.equal(reply.components[0].healthStatus,'red');
   assert.doesNotMatch(JSON.stringify(reply),/private|hidden/);
+  const initial = workshopView({...v,estimateLocked:true});
+  assert.equal(initial.components[0].remainingKm,null);
+  assert.equal(initial.components[0].healthStatus,null);
+
 });
 
 test('customer history selects only verified visits for an owned partner, with JSON-safe amounts', async () => {

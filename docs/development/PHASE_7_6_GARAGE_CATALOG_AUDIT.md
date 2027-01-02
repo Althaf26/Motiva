@@ -178,7 +178,7 @@ CI revisi `34e34f8` lulus dengan 54 unit test, 3 tes DOM legacy, 14 tes integras
 
 ## Usulan layar Arsip dan Pulihkan · E-08h
 
-E-08g mencatat hasil E-08f. CI `34e34f8` dikonfirmasi lulus untuk transaksi lifecycle, perpindahan motor aktif lintas tab, histori, worker dan regresi `/workshop`. Bukti browser tersebut berlaku untuk dialog DS V2 yang saat ini tampil di atas Garasi. Penyelarasan layar masih berstatus usulan. [Bukti E-08f](#bukti-implementasi-e-08f) · [GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53174343283)
+E-08g mencatat hasil E-08f. CI `34e34f8` dikonfirmasi lulus untuk transaksi lifecycle, perpindahan motor aktif lintas tab, histori, worker dan regresi `/workshop`. Bukti browser tersebut berlaku untuk dialog DS V2 yang saat ini tampil di atas Garasi. Penyelarasan layar disetujui melalui E-08h. [Bukti E-08f](#bukti-implementasi-e-08f) · [GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53174343283)
 
 ### Lingkup yang diusulkan
 
@@ -198,3 +198,11 @@ Paket ini menyelaraskan presentasi dan navigasi pada alur lifecycle preview. Per
 | Visual dan regresi | Bandingkan frame pada 320/390/768/1024/1440 px. Gunakan frame native untuk ukuran yang belum memiliki PNG bila tersedia dan catat batas verifikasi. Uji heading, perpindahan dan pemulihan fokus, Tab/Shift+Tab, error, loading dan submitting. CI mengulang histori hanya baca, perilaku pengingat, gate odometer dan regresi OTP–QR–servis `/workshop` dengan fixture. |
 
 Status pengujian tetap mengikuti [matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv). Lingkup dan acceptance disetujui Altop melalui E-08h.
+
+### Bukti implementasi E-08h
+
+Konfirmasi Arsip, pilihan pengganti bersyarat, dan tinjauan Pulihkan membuka rute Garasi preview berdasarkan kendaraan. Review selalu membaca status pemilik dan revisi dari API lifecycle. Perubahan revisi di langkah pengganti meminta tinjauan ulang. Kembali dan Batal mengembalikan pengguna ke Garasi atau Riwayat arsip dengan fokus pada pemicu. Riwayat arsip memakai dialog yang sudah ada. [Layar lifecycle](../../src/rider/app/GarageLifecycleScreen.tsx)
+
+Uji Chromium lokal memakai API tiruan. Tampilan dikaji pada 320, 390, 768, 1024, dan 1440 px dengan frame freeze yang tersedia. Frame PNG tinjauan Pulihkan dan pilihan pengganti tersedia pada 320 px. Pemeriksaan lebar lainnya menguji reflow dan navigasi responsif. Fixture lokal juga mencakup dua jenis pengganti, pembatalan, pembaruan lintas tab, dan pemulihan respons hilang dengan kunci serta payload yang sama. Pemeriksaan integritas memverifikasi 671 artefak freeze.
+
+CI revisi `94b611b` lulus dengan 54 unit test, 3 tes DOM legacy, 14 tes integrasi PostGIS, dan 158 pemeriksaan HTTP. Chromium menguji layar tersendiri, Back/Forward, reload, Batal dan fokus, pergantian motor lintas tab, serta revisi yang berubah sebelum pemilihan pengganti. Fixture memutus respons Pulihkan setelah commit dan membuktikan bahwa retry dengan kunci serta payload yang sama menghasilkan satu pembacaan pemulihan. Reload membaca status motor yang sudah pulih dan tautan kendaraan yang tidak valid menampilkan keadaan tidak tersedia. Regresi OTP–QR–servis–histori `/workshop` lulus. [GitHub Actions E-08h](https://github.com/Althaf26/Motiva/actions/runs/53292785972)

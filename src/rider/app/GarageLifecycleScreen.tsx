@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Button, TextField } from '@/rider/components/Controls';
 import { PageSkeleton, useVehicleContext } from './AppShell';
-import { lifecycleDay, lifecycleKm, lifecycleLabel, lifecycleOverview, lifecycleService } from './GarageLifecycle';
+import { lifecycleKm, lifecycleLabel, lifecycleOverview, lifecycleService, lifecycleServiceLabel } from './GarageLifecycle';
 import { garage, lifecyclePath, type LifecycleAction } from './garage-lifecycle-routes';
 import { ReadError, vehicleListOptions, vehicleViewSchema, type Vehicle } from './queries';
 import { resolveVehicle } from './vehicle-context';
@@ -204,7 +204,7 @@ export default function GarageLifecycleScreen({ id, action }: { id: string; acti
         <div><dt>Pengingat</dt><dd>Dihentikan</dd></div>
       </dl>}
       {restore && <dl className={styles.summary}>
-        {review?.latestService && <div><dt>Servis terakhir · {lifecycleDay(review.latestService.serviceDate)}</dt>
+        {review?.latestService && <div><dt>{lifecycleServiceLabel(review.latestService)}</dt>
           <dd>{lifecycleKm(review.latestService.odometerAtService)}</dd></div>}
         <div><dt>Odometer terakhir</dt><dd>{lifecycleKm(vehicle.currentOdometer)}</dd></div>
       </dl>}
@@ -220,7 +220,8 @@ export default function GarageLifecycleScreen({ id, action }: { id: string; acti
         loadingLabel={busy ? (restore ? 'Memulihkan…' : 'Mengarsipkan…') : undefined}>
         {restore ? 'Pulihkan' : action === 'arsip' && needsReplacement ? 'Pilih motor pengganti' : 'Arsipkan'}
       </Button>
-      <Button variant="tertiary" disabled={busy} onClick={() => leave()}>Batal</Button>
+      <Button variant="tertiary" className={action === 'arsip' ? styles.cancelArchive : undefined}
+        disabled={busy} onClick={() => leave()}>Batal</Button>
     </form>}
   </section>;
 }

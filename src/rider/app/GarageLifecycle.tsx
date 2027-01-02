@@ -25,7 +25,19 @@ const overview = z.object({
     vehicleComponent: z.object({ customName: z.string() }),
   })),
 });
-export const lifecycleService = z.array(z.object({ id: z.string(), serviceDate: z.string(), odometerAtService: numeric }));
+const serviceActionLabel = {
+  replace: 'Ganti', inspect: 'Periksa', clean: 'Bersihkan', adjust: 'Setel',
+};
+export const lifecycleService = z.array(z.object({
+  id: z.string(), serviceDate: z.string(), odometerAtService: numeric,
+  items: z.array(z.object({
+    action: z.enum(['replace', 'inspect', 'clean', 'adjust']), componentNameSnapshot: z.string(),
+  })),
+}));
+export function lifecycleServiceLabel(service: z.infer<typeof lifecycleService>[number]) {
+  return service.items.map(item => `${serviceActionLabel[item.action]} ${item.componentNameSnapshot}`).join(', ')
+    || 'Servis terakhir';
+}
 const trips = z.array(z.object({ id: z.string(), title: z.string().nullable(), endedAt: z.string(), distanceKm: numeric }));
 const readings = z.array(z.object({ id: z.string(), loggedAt: z.string(), odometerValue: numeric, source: z.string() }));
 const sourceLabel: Record<string, string> = {

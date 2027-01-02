@@ -13,9 +13,9 @@ const prefix = '/rider-preview'
 const wizard = prefix + '/garasi/tambah'
 const db = new PrismaClient()
 
-async function signIn(page) {
+async function signIn(page, email = 'garage-rider-fixture@example.test') {
   await page.goto(origin + '/')
-  await page.getByLabel('Alamat email').fill('garage-rider-fixture@example.test')
+  await page.getByLabel('Alamat email').fill(email)
   await page.getByRole('button', { name: 'Kirim kode OTP' }).click()
   await page.locator('.hint b').waitFor()
   await page.getByLabel('Kode OTP').fill(await page.locator('.hint b').textContent())
@@ -25,6 +25,79 @@ async function signIn(page) {
 
 const heading = (page, title) => page.getByRole('heading', { name:title, exact:true })
 const action = (page, name) => page.getByRole('button', { name, exact:true })
+
+async function checkLifecycleSession(page, userId) {
+  const otherOwner = await db.user.findUniqueOrThrow({where:{email:'shell-rider-b@example.test'}})
+  assert.notEqual(otherOwner.id, userId)
+  const archivedAt = new Date(Date.now() - 60_000)
+  const otherVehicle = await db.vehicle.create({data:{
+    userId:otherOwner.id, nickname:'Motor privat fixture', brand:'Fixture', model:'Privat', archivedAt,
+  }})
+  const foreignApi = origin + '/api/v1/vehicles/' + otherVehicle.id + '/lifecycle'
+  for (const screen of ['arsip', 'pulihkan']) {
+    const read = page.waitForResponse(response => response.url() === foreignApi && response.request().method() === 'GET')
+    await page.goto(origin + prefix + '/garasi/' + otherVehicle.id + '/' + screen)
+    const denied = await read
+    assert.equal(denied.status(), 404)
+    assert.equal((await denied.text()).includes(otherVehicle.nickname), false)
+    await page.getByRole('alert').filter({hasText:'Motor tidak tersedia atau tidak dapat diakses.'}).waitFor()
+    assert.equal(await page.getByText(otherVehicle.nickname, {exact:true}).count(), 0)
+    assert.equal(await page.locator('[data-garage-lifecycle] form').count(), 0)
+  }
+  assert.deepEqual(await db.vehicle.findUniqueOrThrow({where:{id:otherVehicle.id}}), otherVehicle)
+
+  const vehicle = await db.vehicle.create({data:{
+    userId, nickname:'Motor sesi fixture', brand:'Fixture', model:'Rantai', archivedAt, currentOdometer:8720,
+  }})
+  await db.serviceRecord.create({data:{
+    vehicleId:vehicle.id, odometerAtService:8000, serviceDate:new Date(Date.now() - 86_400_000),
+    items:{create:{componentNameSnapshot:'rantai', action:'adjust'}},
+  }})
+  const reviewUrl = origin + prefix + '/garasi/' + vehicle.id + '/pulihkan'
+  const lifecycleApi = origin + '/api/v1/vehicles/' + vehicle.id + '/lifecycle'
+  const readReview = () => page.waitForResponse(response =>
+    response.url() === lifecycleApi && response.request().method() === 'GET')
+  let submissions = 0
+  page.on('request', request => {
+    if (request.url() === lifecycleApi && request.method() === 'POST') submissions++
+  })
+  const initialRead = readReview()
+  await page.goto(reviewUrl)
+  const review = await initialRead
+  assert.equal(review.status(), 200)
+  const reading = page.getByLabel('Pembacaan saat ini', {exact:true})
+  await page.getByText('Setel rantai', {exact:true}).locator('..').getByText('8.000 km', {exact:true}).waitFor()
+  await reading.fill('8820')
+
+  // Expire only this fixture session after the browser has rendered its review.
+  const authorization = await review.request().headerValue('authorization')
+  const { sid } = JSON.parse(Buffer.from(authorization.split('.')[1], 'base64url').toString())
+  const expired = await db.authSession.updateMany({
+    where:{id:sid, userId}, data:{expiresAt:new Date(Date.now() - 1000)},
+  })
+  assert.equal(expired.count, 1)
+  const submit = page.waitForResponse(response => response.url() === lifecycleApi && response.request().method() === 'POST')
+  await action(page, 'Pulihkan').click()
+  assert.equal((await submit).status(), 401)
+  await page.getByRole('status').filter({hasText:'Belum ada sesi aktif.'}).waitFor()
+  assert.equal(await reading.count(), 0)
+  assert.deepEqual(await db.vehicle.findUniqueOrThrow({where:{id:vehicle.id}}), vehicle)
+
+  // Use a fresh synthetic OTP destination on the same account to avoid its resend cooldown.
+  const email = 'garage-renewed-fixture@example.test'
+  await db.user.update({where:{id:userId}, data:{email}})
+  await signIn(page, email)
+  const renewedRead = readReview()
+  await page.goto(reviewUrl)
+  assert.equal((await renewedRead).status(), 200)
+  await reading.waitFor()
+  assert.equal(await reading.inputValue(), '')
+  assert.equal(await action(page, 'Periksa hasil simpan').count(), 0)
+  assert.equal(submissions, 1)
+  assert.deepEqual(await db.vehicle.findUniqueOrThrow({where:{id:vehicle.id}}), vehicle)
+  assert.equal(await db.odometerLog.count({where:{vehicleId:vehicle.id, source:'restore'}}), 0)
+  console.log('PASS E-08j: akun lain ditolak tanpa bocor; sesi kedaluwarsa tidak menulis, masuk ulang wajib meninjau')
+}
 
 async function checkStep(page, title, option, snapshot) {
   await heading(page, title).waitFor()
@@ -59,7 +132,7 @@ async function checkStep(page, title, option, snapshot) {
 }
 
 async function run(browser) {
-  await db.user.update({ where: { email: 'shell-rider-a@example.test' },
+  const owner = await db.user.update({ where: { email: 'shell-rider-a@example.test' },
     data: { email: 'garage-rider-fixture@example.test', riderOnboarding: 'welcome' } })
   const entries = await Promise.all([[2024,'A'],[2024,'B'],[2025,'C']].map(([year,variant]) =>
     db.garageCatalogEntry.create({ data: { market:'ID', brand:'Fixture', model:'Skuter',
@@ -189,6 +262,13 @@ async function run(browser) {
     }
     await archive.click()
     await checkLayout('Arsipkan motor?')
+    await action(page,'Batal').locator('span').evaluate(label => {
+      const actual = getComputedStyle(label).color
+      label.style.color = 'var(--status-error)'
+      const expected = getComputedStyle(label).color
+      label.style.removeProperty('color')
+      if (actual !== expected) throw new Error('Tombol Batal arsip tidak menggunakan warna error DS V2')
+    })
     await action(page,'Pilih motor pengganti').click()
     await screen('Pilih motor pengganti')
     await page.goBack()
@@ -274,6 +354,7 @@ async function run(browser) {
     assert.equal(await db.odometerLog.count({where:{vehicleId:committedId,source:'restore',deltaKm:0}}),1)
     console.log('PASS SC-03-06/07/08: layar terpisah, Back/Forward, reload, batal dan fokus, pergantian aktif lintas tab, histori dan pemulihan respons')
     console.log('PASS SC-02/03: layar terpisah, resume draf dua tab, konflik revisi, katalog berubah, Back/Forward, fallback manual, skip, reflow 320/390/768/1024/1440, keyboard dan pemulihan commit unknown')
+    await checkLifecycleSession(page, owner.id)
   } finally {
     await context.close()
   }

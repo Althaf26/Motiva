@@ -102,6 +102,8 @@ V1 · 29 Desember 2026. APPROVED berarti keputusan produk/user yang telah disepa
 | E-08f | Implementasikan Arsip dan Pulihkan motor, pemilihan kendaraan aktif, penjagaan histori, dan penghentian serta penghitungan ulang pengingat sesuai acceptance. | APPROVED | Persetujuan Altop · [Lingkup dan acceptance](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-arsip-dan-pulihkan-motor--e-08f) |
 | E-08g | Catat hasil implementasi E-08f pada revisi aplikasi `34e34f8` dengan CI lulus. Buka pembahasan penyelarasan layar konfirmasi Arsip dan tinjauan Pulihkan dengan freeze. | APPROVED | Arahan Altop untuk mencatat hasil dan membahas paket berikutnya · [Bukti E-08f](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#bukti-implementasi-e-08f) |
 | E-08h | Implementasikan layar konfirmasi Arsip, langkah pengganti bersyarat, dan tinjauan Pulihkan sesuai freeze dengan navigasi dan pemulihan transaksi yang disepakati. | APPROVED | Persetujuan Altop · [Lingkup dan acceptance](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-layar-arsip-dan-pulihkan--e-08h) |
+| E-08i | Catat hasil E-08h pada revisi aplikasi `94b611b` setelah CI lulus. Buka review exit gate Phase 7.6 dan kesiapan pembahasan Phase 7.7. | APPROVED | Arahan Altop untuk review · [Bukti E-08h](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#bukti-implementasi-e-08h) · [Review exit gate](PHASE_7_6_EXIT_REVIEW.md) |
+| E-08j | Selaraskan Batal pada konfirmasi Arsip dan ringkasan servis pada tinjauan Pulihkan dengan freeze. Uji akses kendaraan milik akun lain dan sesi yang kedaluwarsa sebelum konfirmasi di Chromium. Jalankan CI pada branch review. | APPROVED | Persetujuan Altop · [Review exit gate](PHASE_7_6_EXIT_REVIEW.md) |
 
 ## Pending decisions / engineering proposals
 

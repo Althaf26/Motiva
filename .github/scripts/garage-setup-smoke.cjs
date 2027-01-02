@@ -34,16 +34,26 @@ async function checkLifecycleSession(page, userId) {
     userId:otherOwner.id, nickname:'Motor privat fixture', brand:'Fixture', model:'Privat', archivedAt,
   }})
   const foreignApi = origin + '/api/v1/vehicles/' + otherVehicle.id + '/lifecycle'
+  const checkDenial = async route => {
+    const response = await route.fetch()
+    assert.equal(response.status(), 404)
+    const body = await response.json()
+    assert.equal(body.success, false)
+    assert.equal(body.data, undefined)
+    assert.equal(JSON.stringify(body).includes(otherVehicle.nickname), false)
+    await route.fulfill({response})
+  }
+  await page.route(foreignApi, checkDenial)
   for (const screen of ['arsip', 'pulihkan']) {
     const read = page.waitForResponse(response => response.url() === foreignApi && response.request().method() === 'GET')
     await page.goto(origin + prefix + '/garasi/' + otherVehicle.id + '/' + screen)
     const denied = await read
     assert.equal(denied.status(), 404)
-    assert.equal((await denied.text()).includes(otherVehicle.nickname), false)
     await page.getByRole('alert').filter({hasText:'Motor tidak tersedia atau tidak dapat diakses.'}).waitFor()
     assert.equal(await page.getByText(otherVehicle.nickname, {exact:true}).count(), 0)
     assert.equal(await page.locator('[data-garage-lifecycle] form').count(), 0)
   }
+  await page.unroute(foreignApi, checkDenial)
   assert.deepEqual(await db.vehicle.findUniqueOrThrow({where:{id:otherVehicle.id}}), otherVehicle)
 
   const vehicle = await db.vehicle.create({data:{
@@ -70,7 +80,7 @@ async function checkLifecycleSession(page, userId) {
   await reading.fill('8820')
 
   // Expire only this fixture session after the browser has rendered its review.
-  const authorization = await review.request().headerValue('authorization')
+  const authorization = review.request().headers().authorization
   const { sid } = JSON.parse(Buffer.from(authorization.split('.')[1], 'base64url').toString())
   const expired = await db.authSession.updateMany({
     where:{id:sid, userId}, data:{expiresAt:new Date(Date.now() - 1000)},

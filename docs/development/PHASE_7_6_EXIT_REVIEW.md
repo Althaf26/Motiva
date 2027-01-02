@@ -1,8 +1,8 @@
 # Review exit gate Phase 7.6
 
-**Siap masuk pembahasan Phase 7.7 dengan gate Phase 7.6 tetap terbuka.** Bukti integrasi Garasi yang dibutuhkan untuk membahas Perawatan tersedia. Pemisahan layar E-08h berfungsi dengan fixture. Acceptance sesi pada layar lifecycle dan verifikasi final terhadap freeze masih memiliki celah. Persetujuan Altop melalui E-08i mencakup review ini. [Decision log](DECISION_LOG.md)
+**Uji ulang teknis E-08j lulus. Phase 7.6 siap untuk persetujuan penutupan.** Dua temuan kesesuaian freeze telah diperbaiki. CI membuktikan penolakan akses lintas akun dan pemulihan sesi pada layar lifecycle. Gate rilis tetap terbuka. [Decision log](DECISION_LOG.md) · [CI E-08j](https://github.com/Althaf26/Motiva/actions/runs/53294561343)
 
-## Basis dan bukti yang diperiksa
+## Basis review awal E-08i
 
 Aplikasi yang diuji CI berada pada revisi `94b611b`. HEAD branch `phase-7.3/foundations` adalah `da3526a` dengan tambahan catatan bukti. Remote `main` tetap pada `dbd8bff`. Review ini membaca log, test, source dan ekspor desain. Pemeriksaan read-only `python3 docs/development/verify_starter.py` lulus untuk 671 artefak dan 654 PNG. Native FigCraft yang terhubung menampilkan dokumen kosong, sehingga perbandingan memakai PNG yang tersedia dan tangkapan Chromium lokal dari E-08h. Tidak ada tes runtime baru yang dijalankan pada sesi review ini. [Referensi desain](DESIGN_REFERENCES.md) · [CI E-08h](https://github.com/Althaf26/Motiva/actions/runs/53292785972)
 
@@ -16,13 +16,27 @@ Aplikasi yang diuji CI berada pada revisi `94b611b`. HEAD branch `phase-7.3/foun
 ## Temuan kesesuaian freeze
 
 1. **Alur utama E-08h sesuai struktur freeze.** Konfirmasi Arsip, langkah pengganti bila perlu, dan tinjauan Pulihkan muncul sebagai layar terpisah. Identitas dan dampak arsip terlihat. Kolom pembacaan terbaru kosong sesuai E-08h. Pemulihan kembali ke Garasi sesuai keputusan E-08h dan menawarkan aktivasi eksplisit. Riwayat arsip masih berupa dialog sesuai batas paket tersebut. [Konfirmasi freeze 390 px](../../design/phase-6/frozen/evidence/png/228842.png) · [Tinjauan freeze 320 px](../../design/phase-6/frozen/evidence/png/227827.png) · [Keputusan paket](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-layar-arsip-dan-pulihkan--e-08h)
-2. **Ada selisih visual yang perlu keputusan.** Dalam perbandingan tangkapan Chromium E-08h dengan ekspor 390 px, aksi Batal pada Arsip memakai gaya tersier warna brand. Frame menampilkan teks merah. Tinjauan 320 px merangkum servis terakhir dengan tanggal dan km, sementara contoh freeze menampilkan nama tindakan servis dan km. Catat selisih itu sebagai temuan visual dan konten. Cabang motor aktif pada fixture memakai CTA pemilihan pengganti sehingga label CTA utamanya memang berbeda dari frame konfirmasi motor nonaktif. [Layar lifecycle](../../src/rider/app/GarageLifecycleScreen.tsx)
+2. **E-08j menyelaraskan dua temuan visual E-08h.** Tombol Batal pada konfirmasi Arsip memakai teks merah dari token `status-error` pada tombol tersier. Tinjauan Pulihkan menampilkan tindakan dan nama komponen dari histori servis terakhir bersama kilometer servis. Rekaman lama dengan daftar tindakan kosong memakai label «Servis terakhir». [Layar lifecycle](../../src/rider/app/GarageLifecycleScreen.tsx) · [Freeze Arsip 390 px](../../design/phase-6/frozen/evidence/png/228842.png) · [Freeze Pulihkan 320 px](../../design/phase-6/frozen/evidence/png/227827.png)
 3. **Bukti responsif tersedia dengan batas tertentu.** Reflow dan keyboard diuji di Chromium, dengan lima lebar pada rangkaian Garasi. Ekspor tinjauan Pulihkan dan layar pengganti tersedia untuk 320 px. Perbandingan native pada ukuran lain, keyboard virtual, perangkat fisik dan pembaca layar tetap terbuka. Tema dan kontras semua state belum selesai sebagai gate rilis. [Indeks freeze](../../design/phase-6/frozen/Preview-Index.csv) · [Backlog QA](../handoff/Motiva-Development-Backlog-V1.csv)
 
-## Sebelum menutup exit gate
+## Uji ulang E-08j
 
-- Lengkapi tes browser dengan UUID valid milik akun lain dan sesi yang kedaluwarsa antara membuka tinjauan dan submit. Verifikasi data tidak bocor, aksi gagal tanpa menulis, dan pengguna harus membaca status serta meninjau ulang setelah sesi pulih. Bukti yang ada mencakup HTTP pemilik lain serta tautan browser ber-ID invalid. Smoke sesi global menguji lifecycle sesi, dengan skenario transaksi Arsip/Pulihkan sebagai pekerjaan retest terarah. [Smoke Garasi](../../.github/scripts/garage-setup-smoke.cjs) · [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv)
-- Putuskan tindak lanjut untuk gaya Batal dan rincian ringkasan servis. Pertahankan backlog dan kasus matriks yang belum terbukti. DEV-QA-08/11/15/16/20 masih terbuka. Catat pemilik dan bukti yang diperlukan untuk publikasi katalog/foto, koreksi identitas, serta rekonsiliasi odometer yang belum tercakup. [Backlog kanonik](../handoff/Motiva-Development-Backlog-V1.csv) · [Audit Garasi](PHASE_7_6_GARAGE_CATALOG_AUDIT.md)
+- Lokal, revisi `aee0d0b`. `npm run typecheck`, `npm test` (54), `npm run test:client` (3), `npm run check:api` (54 rute) dan `python3 docs/development/verify_starter.py` lulus. Pratinjau Chrome dengan respons API sintetis memeriksa ringkasan servis dan reflow pada 320/390/768/1024/1440 px. Pemeriksaan visual memakai konfirmasi Arsip 390 px dan tinjauan Pulihkan 320 px.
+- CI awal pada `aee0d0b` lulus sampai regresi Garasi lama. Pemeriksaan baru berhenti saat Playwright gagal membaca isi respons 404 lewat Chromium. Revisi `f8bf262` memeriksa isi respons langsung dari server uji lalu meneruskan respons itu ke browser. [CI awal](https://github.com/Althaf26/Motiva/actions/runs/53294108028)
+- CI final pada `f8bf262` lulus di Ubuntu x64 dengan Chromium `145.0.7632.6`, PostGIS terisolasi dan provider tiruan. Build, typecheck, pemeriksaan kontrak API, 54 uji unit, 3 uji DOM, 14 uji integrasi PostGIS, 158 pemeriksaan HTTP dan smoke browser lulus. [CI final](https://github.com/Althaf26/Motiva/actions/runs/53294561343)
+
+| Cakupan terkait | Bukti Chromium dengan fixture | Hasil |
+|---|---|---|
+| SC-03-06/07, konfirmasi Arsip | Tombol Batal memakai warna `status-error`. Smoke arsip, navigasi, pemulihan fokus dan pemilihan kendaraan aktif lintas tab tetap lulus. | PASS |
+| SC-03-06/08, akses kendaraan milik akun lain | URL Arsip dan Pulihkan memakai UUID valid milik rider lain. Keduanya mendapat 404, tanpa data kendaraan dalam respons, identitas pada layar atau formulir mutasi. Snapshot DB sama sebelum dan sesudah. | PASS |
+| SC-03-08, tinjauan Pulihkan dan sesi kedaluwarsa | Tinjauan menampilkan tindakan fixture `Setel rantai` dan `8.000 km`. Sesi fixture dibuat kedaluwarsa setelah tinjauan terbuka. Submit mendapat 401, formulir hilang dan motor tetap diarsipkan. Setelah masuk lagi ke akun yang sama, browser membaca ulang status, kolom kosong dan submit lama tidak diulang. Tidak ada entri odometer pemulihan yang tertulis. | PASS |
+| Regresi `/workshop` | Smoke OTP, QR, pencatatan servis, dan satu servis terbaca kembali pada histori legacy. | PASS |
+
+Perintah browser yang dijalankan workflow mencakup `node .github/scripts/garage-setup-smoke.cjs` dan `node .github/scripts/baseline-smoke.cjs`. Log memuat penanda `PASS E-08j`. [Log CI](https://github.com/Althaf26/Motiva/actions/runs/53294561343/job/165046313614) · [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv)
+
+## Gate rilis yang masih terbuka
+
+- DEV-QA-08/11/15/16/20 masih terbuka. Kasus runtime kanonik tetap mengikuti matriks. Bukti Chromium ini belum mencakup semua target browser dan perangkat fisik, pembaca layar, ataupun gate produksi untuk katalog/foto dan rekonsiliasi odometer. [Backlog kanonik](../handoff/Motiva-Development-Backlog-V1.csv) · [Matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv) · [Audit Garasi](PHASE_7_6_GARAGE_CATALOG_AUDIT.md)
 
 ## Kesiapan pembahasan Phase 7.7
 

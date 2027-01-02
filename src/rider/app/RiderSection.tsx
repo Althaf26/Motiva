@@ -214,7 +214,7 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
   return (
     <section className={styles.card}>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
-            {notice && result && <p role="status">{vehicleLabel(result)} {restoreOutcome ? 'dipulihkan.' : 'diarsipkan.'}</p>}
+      {notice && result && <p role="status">{vehicleLabel(result)} {restoreOutcome ? 'dipulihkan.' : 'diarsipkan.'}</p>}
       {notice && result && restoreOutcome && list?.some(item => item.id === result.id) && current?.id !== result.id &&
         <Button variant="secondary" onClick={() => choose(result.id)}>Jadikan motor aktif</Button>}
       {section === 'garasi' && added && <p role="status">{vehicleLabel(added)} tersimpan.</p>}

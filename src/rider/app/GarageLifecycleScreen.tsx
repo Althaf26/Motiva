@@ -71,7 +71,8 @@ export default function GarageLifecycleScreen({ id, action }: { id: string; acti
   const candidates = review?.active.filter(row => row.id !== id) ?? [];
   const explicit = identifier.safeParse(params.get('kendaraan')).data ?? null;
   const contextId = identifier.safeParse(params.get('konteks')).data;
-  const active = review ? resolveVehicle(review.active, explicit, contextId ?? selected) : null;
+  const explicitActive = review?.active.some(item => item.id === explicit) ? explicit : null;
+  const active = review ? resolveVehicle(review.active, explicitActive, contextId ?? selected) : null;
   const wasActive = !!active && 'id' in active && active.id === id;
   const activeNeedsReplacement = wasActive && candidates.length > 0;
   const primaryNeedsReplacement = !!vehicle?.isPrimary && candidates.length > 0;
@@ -169,7 +170,10 @@ export default function GarageLifecycleScreen({ id, action }: { id: string; acti
       if (action === 'pengganti' && !pending) router.replace(lifecyclePath(id, 'arsip', stepParams));
       else leave();
     }}>Kembali</Button>
-    <h1 ref={heading} tabIndex={-1}>{titles[action]}</h1>
+    <div className={styles.title}>
+      {action === 'arsip' && <p className={styles.eyebrow}>Konfirmasi</p>}
+      <h1 ref={heading} tabIndex={-1}>{titles[action]}</h1>
+    </div>
     {unavailable && <p role="alert">Motor tidak tersedia atau tidak dapat diakses.</p>}
     {!unavailable && error && <><p role="alert">Data motor belum dapat dimuat.</p>
       <Button disabled={!online} onClick={() => void query.refetch()}>Coba lagi</Button></>}

@@ -1,0 +1,17 @@
+.summary {
+  display: grid;
+  margin: var(--space-8) 0 var(--space-16);
+}
+.summary div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-8);
+  padding-block: var(--space-12);
+  border-block-start: 1px solid var(--border-default);
+}
+.summary dt { color: var(--text-secondary); }
+.summary dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 700;
+}

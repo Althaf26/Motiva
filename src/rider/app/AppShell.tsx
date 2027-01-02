@@ -86,7 +86,7 @@ function RiderData({ scope, actions, children }: {
       if (restored) throw new ReadError(401, 0, 'Sesi diperbarui. Periksa hasil sebelum mengulangi konfirmasi.');
     }
     if (!actions.current.credential(scope) || lifetime.signal.aborted) throw new ReadError(401);
-    if (!response.ok || result.success !== true) throw new ReadError(response.status, 0, result.error?.message);
+    if (!response.ok || result.success !== true) throw new ReadError(response.status, 0, result.error?.message, result.error?.code);
     return result.data;
   }, [actions, scope, lifetime]);
 

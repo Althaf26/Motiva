@@ -100,6 +100,8 @@ V1 · 29 Desember 2026. APPROVED berarti keputusan produk/user yang telah disepa
 | E-08d | Pisahkan layar Model, Tahun dan Varian sesuai freeze pada wizard Tambah motor preview. Terapkan navigasi mundur, resume draf, fallback manual dan acceptance regresi yang telah dibahas. | APPROVED | Persetujuan Altop · [Lingkup dan acceptance](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-penyelarasan-layar-katalog--e-08d) |
 | E-08e | Terima hasil E-08d pada revisi aplikasi `6474516` setelah CI lulus. Lanjutkan pembahasan paket Arsip dan Pulihkan motor di Phase 7.6. | APPROVED | Persetujuan Altop untuk melanjutkan pembahasan · [Bukti E-08d](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#bukti-implementasi-e-08d) |
 | E-08f | Implementasikan Arsip dan Pulihkan motor, pemilihan kendaraan aktif, penjagaan histori, dan penghentian serta penghitungan ulang pengingat sesuai acceptance. | APPROVED | Persetujuan Altop · [Lingkup dan acceptance](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-arsip-dan-pulihkan-motor--e-08f) |
+| E-08g | Catat hasil implementasi E-08f pada revisi aplikasi `34e34f8` dengan CI lulus. Buka pembahasan penyelarasan layar konfirmasi Arsip dan tinjauan Pulihkan dengan freeze. | APPROVED | Arahan Altop untuk mencatat hasil dan membahas paket berikutnya · [Bukti E-08f](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#bukti-implementasi-e-08f) |
+| E-08h | Implementasikan layar konfirmasi Arsip, langkah pengganti bersyarat, dan tinjauan Pulihkan sesuai freeze dengan navigasi dan pemulihan transaksi yang disepakati. | APPROVED | Persetujuan Altop · [Lingkup dan acceptance](PHASE_7_6_GARAGE_CATALOG_AUDIT.md#usulan-layar-arsip-dan-pulihkan--e-08h) |
 
 ## Pending decisions / engineering proposals
 

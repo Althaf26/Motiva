@@ -9,7 +9,8 @@ import { PageSkeleton, useVehicleContext } from './AppShell';
 import { dashboardOptions, denied, ReadError, type Vehicle, vehicleListOptions } from './queries';
 import { prefix, sections } from './routes';
 import { resolveVehicle } from './vehicle-context';
-import GarageLifecycle from './GarageLifecycle';
+import GarageLifecycle, { lifecycleOverview } from './GarageLifecycle';
+import { z } from 'zod';
 import styles from './app-shell.module.css';
 import wizard from './garage-wizard.module.css';
 
@@ -160,14 +161,23 @@ function LinksFromHome() {
 }
 
 function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
-  const { accountId, read, selected, select, online, notifyVehicleChange } = useVehicleContext();
-  const cache = useQueryClient();
+  const { accountId, read, selected, select, online } = useVehicleContext();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [listStatus, setListStatus] = useState<'active' | 'archived' | 'all'>('active');
-  const [notice, setNotice] = useState('');
   const params = useSearchParams();
   const path = usePathname();
   const router = useRouter();
+  const filter = params.get('daftar');
+  const listStatus = filter === 'archived' || filter === 'all' ? filter : 'active';
+  const outcome = section === 'garasi' ? z.string().uuid().safeParse(params.get('dipulihkan') ?? params.get('diarsipkan')).data : undefined;
+  const restoreOutcome = params.has('dipulihkan');
+  const verified = useQuery({
+    queryKey: [accountId, 'vehicle', outcome, 'lifecycle-outcome'],
+    enabled: !!outcome,
+    queryFn: () => read('/vehicles/' + encodeURIComponent(outcome!) + '/lifecycle', lifecycleOverview),
+  });
+  const result = verified.data?.vehicle;
+  const notice = result && (restoreOutcome ? result.restoredAt && !result.archivedAt : result.archivedAt);
+  useEffect(() => { if (notice) heading.current?.focus(); }, [notice]);
   const query = useQuery(vehicleListOptions(accountId, read));
   const list = denied(query.error) ? undefined : query.data;
   const alternate = useQuery({ ...vehicleListOptions(accountId, read, listStatus),
@@ -187,23 +197,26 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
       router.replace(path + (next.size ? '?' + next.toString() : ''), { scroll: false });
     }
   }
-  async function lifecycleChanged(id: string, replacement?: string) {
-    if (replacement) choose(replacement);
-    else if (current?.id === id) select(null);
-    notifyVehicleChange(id, replacement);
-    await Promise.all([
-      cache.invalidateQueries({ queryKey: [accountId, 'account', 'vehicles'] }),
-      cache.invalidateQueries({ queryKey: [accountId, 'vehicle', id] }),
-    ]);
-    setNotice('Status motor diperbarui.');
-    requestAnimationFrame(() => heading.current?.focus());
+  const returnParams = new URLSearchParams();
+  if (listStatus !== 'active') returnParams.set('daftar', listStatus);
+  if (explicit) returnParams.set('kendaraan', explicit);
+  if (current) returnParams.set('konteks', current.id);
+  function filterGarage(value: string) {
+    const next = new URLSearchParams(params);
+    if (value === 'active') next.delete('daftar');
+    else next.set('daftar', value);
+    next.delete('riwayat');
+    next.delete('fokus');
+    window.history.replaceState(null, '', path + (next.size ? '?' + next : ''));
   }
 
   const added = list?.find(item => item.id === params.get('ditambahkan'));
   return (
     <section className={styles.card}>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
-      {notice && <p role="status">{notice}</p>}
+            {notice && result && <p role="status">{vehicleLabel(result)} {restoreOutcome ? 'dipulihkan.' : 'diarsipkan.'}</p>}
+      {notice && result && restoreOutcome && list?.some(item => item.id === result.id) && current?.id !== result.id &&
+        <Button variant="secondary" onClick={() => choose(result.id)}>Jadikan motor aktif</Button>}
       {section === 'garasi' && added && <p role="status">{vehicleLabel(added)} tersimpan.</p>}
       {section === 'garasi' && list && <Link href={prefix + '/garasi/tambah'}>Tambah motor</Link>}
       <UpdateStatus query={query} resource="Daftar kendaraan" online={online} />
@@ -216,7 +229,7 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
         <div className={styles.picker}>
           <label htmlFor="filter-garasi">Daftar Garasi</label>
           <select id="filter-garasi" value={listStatus} onChange={event =>
-            setListStatus(event.target.value as typeof listStatus)}>
+            filterGarage(event.target.value)}>
             <option value="active">Tersedia</option>
             <option value="archived">Arsip</option>
             <option value="all">Semua motor</option>
@@ -231,8 +244,7 @@ function VehiclePage({ section }: { section: 'beranda' | 'garasi' }) {
             {item.archivedAt && <strong>Diarsipkan</strong>}
             {!item.archivedAt && item.currentOdometer === null && <FirstReading vehicle={item} />}
             {item.isPrimary && <strong>Motor utama</strong>}
-            {item.lifecycleRevision !== undefined && <GarageLifecycle vehicle={item} wasActive={current?.id === item.id}
-              candidates={list.filter(candidate => candidate.id !== item.id)} onChanged={lifecycleChanged} />}
+            {item.lifecycleRevision !== undefined && <GarageLifecycle vehicle={item} returnParams={returnParams} />}
           </li>)}
         </ul>}
       </>}

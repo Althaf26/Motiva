@@ -191,31 +191,31 @@
   .navigation svg { display: none; }
 }
 
-.shell:has([data-garage-catalog]) :is(.navigation, .accountActions) {
+.shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) :is(.navigation, .accountActions) {
   display: none;
 }
-.shell:has([data-garage-catalog]) .main {
+.shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) .main {
   max-width: 43rem;
 }
 @media (max-width: 63.99rem) {
-  .shell:has([data-garage-catalog]) {
+  .shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) {
     display: block;
   }
-  .shell:has([data-garage-catalog]) .rail {
+  .shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) .rail {
     position: static;
     height: auto;
     padding: var(--space-12) var(--space-16);
   }
-  .shell:has([data-garage-catalog]) .brand {
+  .shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) .brand {
     margin: 0;
   }
-  .shell:has([data-garage-catalog]) .main {
+  .shell:has(:is([data-garage-catalog], [data-garage-lifecycle])) .main {
     padding: var(--space-16);
   }
-  .card[data-garage-catalog] {
+  .card:is([data-garage-catalog], [data-garage-lifecycle]) {
     padding: var(--space-16);
   }
-  .card[data-garage-catalog] h1 {
+  .card:is([data-garage-catalog], [data-garage-lifecycle]) h1 {
     font: var(--heading-24-bold-30);
   }
 }

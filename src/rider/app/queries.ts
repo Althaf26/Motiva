@@ -26,7 +26,7 @@ export type Vehicle = z.infer<typeof vehicle>;
 export type Read = <T>(path: string, schema: z.ZodType<T>) => Promise<T>;
 
 export class ReadError extends Error {
-  constructor(readonly status: number, readonly retryAt = 0, message = 'Data belum dapat dimuat.') {
+  constructor(readonly status: number, readonly retryAt = 0, message = 'Data belum dapat dimuat.', readonly code?: string) {
     super(message);
   }
 }

@@ -175,3 +175,26 @@ Worker menahan antrean selama motor diarsipkan. Pengiriman yang mulai lebih dahu
 Pemeriksaan Chromium lokal dengan API tiruan mencakup konfirmasi, batal dan pemulihan fokus, pilih dua jenis pengganti, riwayat, dan pemulihan pada 320/390/768/1024/1440 px. Dialog native DS V2 tampil di atas Garasi preview. Frame freeze memperlihatkan layar tersendiri. Perangkat fisik dan pembaca layar belum diuji. Pemeriksaan integritas memverifikasi 671 artefak freeze.
 
 CI revisi `34e34f8` lulus dengan 54 unit test, 3 tes DOM legacy, 14 tes integrasi PostGIS dan 158 pemeriksaan HTTP. Chromium 145 membuktikan batal dan pemulihan fokus, pemilihan pengganti, pembaruan lintas tab, riwayat arsip hanya baca dan konfirmasi pulih. Tes PostGIS mencakup balapan pengiriman dengan arsip, penghentian estimasi, penggunaan kembali siklus pengingat setelah pulih, pencabutan grant bengkel dan histori kunjungan yang tetap tersedia. Regresi OTP–QR–servis–histori `/workshop` juga lulus. [GitHub Actions E-08f](https://github.com/Althaf26/Motiva/actions/runs/53174343283)
+
+## Usulan layar Arsip dan Pulihkan · E-08h
+
+E-08g mencatat hasil E-08f. CI `34e34f8` dikonfirmasi lulus untuk transaksi lifecycle, perpindahan motor aktif lintas tab, histori, worker dan regresi `/workshop`. Bukti browser tersebut berlaku untuk dialog DS V2 yang saat ini tampil di atas Garasi. Penyelarasan layar masih berstatus usulan. [Bukti E-08f](#bukti-implementasi-e-08f) · [GitHub Actions](https://github.com/Althaf26/Motiva/actions/runs/53174343283)
+
+### Lingkup yang diusulkan
+
+- **Arsip.** Dari Garasi preview, buka layar **Arsipkan motor?** dengan identitas motor serta dampak pada histori, pencatatan dan pengingat. Jika transaksi membutuhkan pengganti, buka **Pilih motor pengganti** sebagai langkah bersyarat. Tampilkan pilihan konteks aktif dan motor utama sesuai perannya. Kirim satu transaksi hanya setelah tindakan akhir dikonfirmasi. Arsip motor terakhir langsung memakai konfirmasi dan kembali ke Garasi kosong bila berhasil. [Konfirmasi 390 px](../../design/phase-6/frozen/evidence/png/228842.png) · [Pengganti 320 px](../../design/phase-6/frozen/evidence/png/227882.png)
+- **Pulihkan.** Dari Riwayat arsip, buka layar **Tinjau sebelum pulih** yang menampilkan identitas motor, pembacaan terakhir, servis terakhir yang tersedia, dan input pembacaan fisik sekarang. Input awal kosong agar pengguna memasukkan angka terbaru. Batal kembali ke Riwayat arsip. Setelah commit dikonfirmasi lewat baca ulang, kembali ke Garasi dengan status pemulihan dan aksi eksplisit untuk menjadikan motor aktif. Tampilan Riwayat arsip berfungsi sebagai pintu masuk dan tujuan kembali. [Riwayat 390 px](../../design/phase-6/frozen/evidence/png/228891.png) · [Tinjauan 320 px](../../design/phase-6/frozen/evidence/png/227827.png) · [Hasil pulih 320 px](../../design/phase-6/frozen/evidence/png/227847.png)
+- **Navigasi dan transaksi.** Gunakan layar preview yang bisa dimuat ulang dan menampilkan status aktual berdasarkan `vehicleId` yang diotorisasi. Kembali atau Batal mengembalikan pengguna ke asal yang sah. Back/Forward tidak mengirim mutasi atau melewati pilihan pengganti. Keadaan tidak lagi sesuai, termasuk revisi berubah, mengarahkan ke tinjauan ulang. Gunakan API lifecycle, revisi, dan kunci idempotensi E-08f. Setelah respons hilang, retry pada tinjauan yang sama memakai payload dan kunci yang sama. Setelah reload, baca status dahulu dan minta konfirmasi baru jika transaksi belum terjadi. Pembacaan odometer berada di state form dan absen dari URL serta penyimpanan browser.
+
+Paket ini menyelaraskan presentasi dan navigasi pada alur lifecycle preview. Perilaku penyimpanan, pengingat, histori, dan portal mengikuti E-08f. Halaman freeze lain, perombakan daftar Garasi, serta perubahan API/schema ditangani terpisah.
+
+### Acceptance yang diusulkan
+
+| Skenario | Bukti yang diperlukan |
+|---|---|
+| SC-03-06/07 · Arsip | Konfirmasi tampil sebagai layar. Uji motor nonaktif, aktif dengan pengganti, motor utama berbeda dari konteks aktif, dan motor terakhir. Batal dari konfirmasi atau langkah pengganti mempertahankan status serta konteks asli. Setelah commit, Garasi membaca hasilnya dan tab lain menerima pembaruan. |
+| SC-03-08 · Pulihkan | Layar tinjauan membuka identitas dan histori yang tepat. Uji pembacaan wajib, nilai nol untuk baseline pertama yang sah, pembacaan yang bertentangan, batal, dan keberhasilan. Histori dan ID tetap sama. Motor yang pulih baru menjadi aktif setelah dipilih. |
+| Navigasi, sesi dan hasil transaksi | Uji reload, Back/Forward, tautan langsung, akun lain, sesi kedaluwarsa, revisi berubah, dan respons hilang setelah commit. URL yang salah tidak menampilkan data kendaraan. Aksi tunggal menghasilkan satu transaksi dan indikator berhasil muncul sesudah baca ulang. |
+| Visual dan regresi | Bandingkan frame pada 320/390/768/1024/1440 px. Gunakan frame native untuk ukuran yang belum memiliki PNG bila tersedia dan catat batas verifikasi. Uji heading, perpindahan dan pemulihan fokus, Tab/Shift+Tab, error, loading dan submitting. CI mengulang histori hanya baca, perilaku pengingat, gate odometer dan regresi OTP–QR–servis `/workshop` dengan fixture. |
+
+Status pengujian tetap mengikuti [matriks kanonik](../handoff/Motiva-Handoff-Test-Matrix-V1.csv). Lingkup dan acceptance disetujui Altop melalui E-08h.
